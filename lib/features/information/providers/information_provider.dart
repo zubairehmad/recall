@@ -4,15 +4,22 @@ import '../repositories/information_repository.dart';
 import '../../statistics/providers/information_stats_provider.dart';
 import '../models/information.dart';
 
+enum InformationSortOrder {
+  newestFirst,
+  oldestFirst,
+}
+
 class InformationFilter {
   final String searchQuery;
   final Set<InformationType> types;
   final Set<ClaimStatus> claimStatuses;
+  final InformationSortOrder sortOrder;
 
   const InformationFilter({
     this.searchQuery = '',
     this.types = const {},
     this.claimStatuses = const {},
+    this.sortOrder = InformationSortOrder.oldestFirst,
   });
 
   bool get isActive =>
@@ -22,11 +29,13 @@ class InformationFilter {
     String? searchQuery,
     Set<InformationType>? types,
     Set<ClaimStatus>? claimStatuses,
+    InformationSortOrder? sortOrder,
   }) {
     return InformationFilter(
       searchQuery: searchQuery ?? this.searchQuery,
       types: types ?? this.types,
       claimStatuses: claimStatuses ?? this.claimStatuses,
+      sortOrder: sortOrder ?? this.sortOrder,
     );
   }
 }
@@ -66,7 +75,7 @@ class InformationProvider with ChangeNotifier {
   List<Information> get filteredInformation {
     if (!_initialized) return [];
 
-    return _information.where((info) {
+    var filtered = _information.where((info) {
       if (_filter.searchQuery.isNotEmpty) {
         final query = _filter.searchQuery.toLowerCase();
 
@@ -88,6 +97,12 @@ class InformationProvider with ChangeNotifier {
 
       return true;
     }).toList();
+
+    if (_filter.sortOrder == InformationSortOrder.newestFirst) {
+      filtered = filtered.reversed.toList();
+    }
+
+    return filtered;
   }
 
   Future<void> _initialize() async {

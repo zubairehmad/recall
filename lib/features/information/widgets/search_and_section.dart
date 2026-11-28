@@ -110,16 +110,8 @@ class SearchAndFilterSection extends StatelessWidget {
   }
 }
 
-class FilterOptionSheetWidget extends StatefulWidget {
+class FilterOptionSheetWidget extends StatelessWidget {
   const FilterOptionSheetWidget({super.key});
-
-  @override
-  State<FilterOptionSheetWidget> createState() =>
-      _FilterOptionSheetWidgetState();
-}
-
-class _FilterOptionSheetWidgetState extends State<FilterOptionSheetWidget> {
-  int _selectedDropdown = 1;
 
   void _selectType(
     InformationProvider p,
@@ -206,24 +198,29 @@ class _FilterOptionSheetWidgetState extends State<FilterOptionSheetWidget> {
               'Sort by',
               style: textStyle,
             ),
-            DropdownButton<int>(
-              items: const [
-                DropdownMenuItem(
-                  value: 1,
-                  child: Text('Newest first'),
-                ),
-                DropdownMenuItem(
-                  value: 2,
-                  child: Text('Oldest first'),
-                ),
-              ],
-              value: _selectedDropdown,
-              elevation: 0,
-              focusColor: Colors.transparent,
-              onChanged: (option) {
-                if (option != null && option != _selectedDropdown) {
-                  setState(() => _selectedDropdown = option);
-                }
+            Selector<InformationProvider, InformationSortOrder>(
+              selector: (_, p) => p.filter.sortOrder,
+              builder: (context, sortOrder, _) {
+                final p = context.read<InformationProvider>();
+                return DropdownButton<InformationSortOrder>(
+                  items: const [
+                    DropdownMenuItem(
+                      value: InformationSortOrder.newestFirst,
+                      child: Text('Newest first'),
+                    ),
+                    DropdownMenuItem(
+                      value: InformationSortOrder.oldestFirst,
+                      child: Text('Oldest first'),
+                    ),
+                  ],
+                  value: sortOrder,
+                  focusColor: Colors.transparent,
+                  onChanged: (option) {
+                    if (option != null && option != sortOrder) {
+                      p.updateFilter(p.filter.copyWith(sortOrder: option));
+                    }
+                  },
+                );
               },
             ),
           ],
