@@ -153,6 +153,12 @@ class _FilterOptionSheetWidgetState extends State<FilterOptionSheetWidget> {
     }
   }
 
+  void _clearFilter(InformationProvider p) {
+    if (p.isFilterActive) {
+      p.updateFilter(const InformationFilter());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     const textStyle = TextStyle(
@@ -174,11 +180,17 @@ class _FilterOptionSheetWidgetState extends State<FilterOptionSheetWidget> {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            TextButton.icon(
-              onPressed: () {},
-              label: const Text('Reset filters'),
-              icon: const Icon(Icons.restore),
-              iconAlignment: IconAlignment.end,
+            Selector<InformationProvider, bool>(
+              selector: (_, p) => p.isFilterActive,
+              builder: (ctx, isFilterActive, _) {
+                final p = ctx.read<InformationProvider>();
+                return TextButton.icon(
+                  onPressed: isFilterActive ? () => _clearFilter(p) : null,
+                  label: const Text('Reset filters'),
+                  icon: const Icon(Icons.restore),
+                  iconAlignment: IconAlignment.end,
+                );
+              },
             ),
           ],
         ),

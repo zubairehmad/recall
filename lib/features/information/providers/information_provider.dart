@@ -61,6 +61,7 @@ class InformationProvider with ChangeNotifier {
 
   InformationFilter get filter => _filter;
   bool get isInitialized => _initialized;
+  bool get isFilterActive => _filter.isActive;
 
   List<Information> get filteredInformation {
     if (!_initialized) return [];
