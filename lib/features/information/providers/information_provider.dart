@@ -82,8 +82,7 @@ class InformationProvider with ChangeNotifier {
       if (_filter.searchQuery.isNotEmpty) {
         final query = _filter.searchQuery.toLowerCase();
 
-        if (!info.title.toLowerCase().contains(query) &&
-            !info.content.toLowerCase().contains(query)) {
+        if (!info.title.toLowerCase().contains(query)) {
           return false;
         }
       }
@@ -160,6 +159,12 @@ class InformationProvider with ChangeNotifier {
 
   void updateFilter(InformationFilter filter) {
     _filter = filter;
+    notifyListeners();
+  }
+
+  void updateSearchQuery(String query) {
+    if (_filter.searchQuery == query) return;
+    _filter = _filter.copyWith(searchQuery: query);
     notifyListeners();
   }
 

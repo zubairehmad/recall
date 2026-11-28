@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -5,13 +7,96 @@ import '../models/information.dart';
 import '../providers/information_provider.dart';
 import '../../../core/widgets/custom_search_bar.dart';
 
-class SearchAndFilterSection extends StatelessWidget {
+class SearchAndFilterSection extends StatefulWidget {
   final bool disable;
 
   const SearchAndFilterSection({
     super.key,
     this.disable = false,
   });
+
+  @override
+  State<SearchAndFilterSection> createState() => _SearchAndFilterSectionState();
+}
+
+class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: CustomSearchBar(
+            hintText: 'Search your collection...',
+            disable: widget.disable,
+            onChanged: _onSearchChanged,
+            trailing: [
+              IconButton(
+                onPressed: widget.disable
+                    ? null
+                    : () => _handleFilterOptions(context),
+                icon: const Icon(Icons.tune),
+              ),
+            ],
+          ),
+        ),
+        const SliverToBoxAdapter(
+          child: SizedBox(height: 8),
+        ),
+        Selector<InformationProvider, Set<InformationType>>(
+          selector: (_, p) => p.filter.types,
+          builder: (context, types, _) {
+            final shouldDisable = types.length > 1;
+            return SliverToBoxAdapter(
+              child: Wrap(
+                spacing: 2,
+                children: [
+                  _TypeFilterChip(
+                    label: const Text('All'),
+                    selected: types.isEmpty,
+                    disable: shouldDisable || widget.disable,
+                    onSelected: () =>
+                        _setSelectedType(context, types.firstOrNull, null),
+                  ),
+                  for (int i = 0; i < 4; ++i) ...[
+                    _TypeFilterChip(
+                      label: Text(
+                        '${InformationType.values[i].name[0].toUpperCase()}${InformationType.values[i].name.substring(1)}s',
+                      ),
+                      selected: types.firstOrNull == InformationType.values[i],
+                      disable: shouldDisable || widget.disable,
+                      onSelected: () => _setSelectedType(
+                        context,
+                        types.firstOrNull,
+                        InformationType.values[i],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  void _onSearchChanged(String query) {
+    _debounce?.cancel();
+
+    _debounce = Timer(const Duration(milliseconds: 300), () {
+      if (!mounted) return;
+
+      context.read<InformationProvider>().updateSearchQuery(query);
+    });
+  }
 
   void _setSelectedType(
     BuildContext context,
@@ -49,63 +134,6 @@ class SearchAndFilterSection extends StatelessWidget {
           child: FilterOptionSheetWidget(),
         );
       },
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SliverMainAxisGroup(
-      slivers: [
-        SliverToBoxAdapter(
-          child: CustomSearchBar(
-            hintText: 'Search your collection...',
-            disable: disable,
-            trailing: [
-              IconButton(
-                onPressed: disable ? null : () => _handleFilterOptions(context),
-                icon: const Icon(Icons.tune),
-              ),
-            ],
-          ),
-        ),
-        const SliverToBoxAdapter(
-          child: SizedBox(height: 8),
-        ),
-        Selector<InformationProvider, Set<InformationType>>(
-          selector: (_, p) => p.filter.types,
-          builder: (context, types, _) {
-            final shouldDisable = types.length > 1;
-            return SliverToBoxAdapter(
-              child: Wrap(
-                spacing: 2,
-                children: [
-                  _TypeFilterChip(
-                    label: const Text('All'),
-                    selected: types.isEmpty,
-                    disable: shouldDisable || disable,
-                    onSelected: () =>
-                        _setSelectedType(context, types.firstOrNull, null),
-                  ),
-                  for (int i = 0; i < 4; ++i) ...[
-                    _TypeFilterChip(
-                      label: Text(
-                        '${InformationType.values[i].name[0].toUpperCase()}${InformationType.values[i].name.substring(1)}s',
-                      ),
-                      selected: types.firstOrNull == InformationType.values[i],
-                      disable: shouldDisable || disable,
-                      onSelected: () => _setSelectedType(
-                        context,
-                        types.firstOrNull,
-                        InformationType.values[i],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            );
-          },
-        ),
-      ],
     );
   }
 }

@@ -1,22 +1,19 @@
 import 'package:flutter/material.dart';
 
-class CustomSearchBar extends StatefulWidget {
+class CustomSearchBar extends StatelessWidget {
   final String hintText;
   final bool disable;
   final List<Widget>? trailing;
+  final void Function(String)? onChanged;
 
   const CustomSearchBar({
     super.key,
     required this.hintText,
     this.trailing,
     this.disable = false,
+    this.onChanged,
   });
 
-  @override
-  State<CustomSearchBar> createState() => _CustomSearchBarState();
-}
-
-class _CustomSearchBarState extends State<CustomSearchBar> {
   @override
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme.onSurface.withAlpha(160);
@@ -29,9 +26,10 @@ class _CustomSearchBarState extends State<CustomSearchBar> {
           color: color,
         ),
       ),
-      enabled: !widget.disable,
-      trailing: widget.trailing,
-      hintText: widget.hintText,
+      enabled: !disable,
+      trailing: trailing,
+      hintText: hintText,
+      onChanged: onChanged,
       hintStyle: WidgetStateProperty.all(
         TextStyle(color: color),
       ),

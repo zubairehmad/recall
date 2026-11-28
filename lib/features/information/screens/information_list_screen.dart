@@ -40,7 +40,8 @@ class InformationListScreen extends StatelessWidget {
           SliverPadding(
             padding: padding,
             sliver: SearchAndFilterSection(
-              disable: infoList.isEmpty,
+              disable:
+                  infoList.isEmpty && infoProvider.filter.searchQuery.isEmpty,
             ),
           ),
           const SliverToBoxAdapter(
@@ -53,6 +54,10 @@ class InformationListScreen extends StatelessWidget {
                     child: !infoProvider.isInitialized
                         ? const Center(
                             child: CircularProgressIndicator(),
+                          )
+                        : infoProvider.filter.searchQuery.isNotEmpty
+                        ? const Center(
+                            child: Text('No matching results found.'),
                           )
                         : Column(
                             mainAxisAlignment: MainAxisAlignment.center,
