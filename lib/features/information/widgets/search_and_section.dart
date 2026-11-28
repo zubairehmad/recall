@@ -5,7 +5,7 @@ import '../models/information.dart';
 import '../providers/information_provider.dart';
 import '../../../core/widgets/custom_search_bar.dart';
 
-class SearchAndFilterSection extends StatefulWidget {
+class SearchAndFilterSection extends StatelessWidget {
   final bool disable;
 
   const SearchAndFilterSection({
@@ -13,26 +13,22 @@ class SearchAndFilterSection extends StatefulWidget {
     this.disable = false,
   });
 
-  @override
-  State<SearchAndFilterSection> createState() => _SearchAndFilterSectionState();
-}
-
-class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
-  InformationType? _selectedType;
-
-  void _setSelectedType(InformationType? type) {
-    if (_selectedType != type) {
+  void _setSelectedType(
+    BuildContext context,
+    InformationType? currSelected,
+    InformationType? type,
+  ) {
+    if (currSelected != type) {
       final p = context.read<InformationProvider>();
       p.updateFilter(
         p.filter.copyWith(
           types: type != null ? {type} : {},
         ),
       );
-      setState(() => _selectedType = type);
     }
   }
 
-  Future<void> _handleFilterOptions() async {
+  Future<void> _handleFilterOptions(BuildContext context) async {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -44,8 +40,8 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
       ),
       constraints: const BoxConstraints(maxWidth: 600),
       builder: (ctx) {
-        return Padding(
-          padding: const EdgeInsets.only(
+        return const Padding(
+          padding: EdgeInsets.only(
             left: 16,
             right: 16,
             bottom: 24,
@@ -63,10 +59,10 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
         SliverToBoxAdapter(
           child: CustomSearchBar(
             hintText: 'Search your collection...',
-            disable: widget.disable,
+            disable: disable,
             trailing: [
               IconButton(
-                onPressed: widget.disable ? null : _handleFilterOptions,
+                onPressed: disable ? null : () => _handleFilterOptions(context),
                 icon: const Icon(Icons.tune),
               ),
             ],
@@ -75,28 +71,33 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
         const SliverToBoxAdapter(
           child: SizedBox(height: 8),
         ),
-        Selector<InformationProvider, bool>(
-          selector: (_, p) => p.advancedFiltersOn,
-          builder: (context, shouldDisable, _) {
+        Selector<InformationProvider, Set<InformationType>>(
+          selector: (_, p) => p.filter.types,
+          builder: (context, types, _) {
+            final shouldDisable = types.length > 1;
             return SliverToBoxAdapter(
               child: Wrap(
                 spacing: 2,
                 children: [
                   _TypeFilterChip(
                     label: const Text('All'),
-                    selected: _selectedType == null,
-                    disable: shouldDisable || widget.disable,
-                    onSelected: () => _setSelectedType(null),
+                    selected: types.isEmpty,
+                    disable: shouldDisable || disable,
+                    onSelected: () =>
+                        _setSelectedType(context, types.firstOrNull, null),
                   ),
                   for (int i = 0; i < 4; ++i) ...[
                     _TypeFilterChip(
                       label: Text(
                         '${InformationType.values[i].name[0].toUpperCase()}${InformationType.values[i].name.substring(1)}s',
                       ),
-                      selected: _selectedType == InformationType.values[i],
-                      disable: shouldDisable || widget.disable,
-                      onSelected: () =>
-                          _setSelectedType(InformationType.values[i]),
+                      selected: types.firstOrNull == InformationType.values[i],
+                      disable: shouldDisable || disable,
+                      onSelected: () => _setSelectedType(
+                        context,
+                        types.firstOrNull,
+                        InformationType.values[i],
+                      ),
                     ),
                   ],
                 ],
@@ -119,24 +120,32 @@ class FilterOptionSheetWidget extends StatefulWidget {
 
 class _FilterOptionSheetWidgetState extends State<FilterOptionSheetWidget> {
   int _selectedDropdown = 1;
-  int _selectedTypes = 0;
 
-  void _selectType(InformationType? type) {
+  void _selectType(
+    InformationProvider p,
+    InformationType? type,
+  ) {
+    final types = p.filter.types;
+
     if (type == null) {
-      if (_selectedTypes != 0) {
-        setState(() => _selectedTypes = 0);
+      if (types.isNotEmpty) {
+        p.updateFilter(p.filter.copyWith(types: {}));
       }
       return;
     }
 
-    if ((_selectedTypes & (1 << type.index)) == 0) {
-      setState(() => _selectedTypes |= (1 << type.index));
+    if (!types.contains(type)) {
+      p.updateFilter(p.filter.copyWith(types: {...types, type}));
     }
   }
 
-  void _unselectType(InformationType type) {
-    if ((_selectedTypes & (1 << type.index)) > 0) {
-      setState(() => _selectedTypes &= ~(1 << type.index));
+  void _unselectType(InformationProvider p, InformationType type) {
+    final types = p.filter.types;
+
+    if (types.contains(type)) {
+      final newTypes = {...types};
+      newTypes.remove(type);
+      p.updateFilter(p.filter.copyWith(types: newTypes));
     }
   }
 
@@ -209,29 +218,33 @@ class _FilterOptionSheetWidgetState extends State<FilterOptionSheetWidget> {
           style: textStyle,
         ),
         const SizedBox(height: 6),
-        Wrap(
-          spacing: 4,
-          children: [
-            _TypeFilterChip(
-              label: const Text('All'),
-              selected: _selectedTypes == 0,
-              onSelected: () {
-                if (_selectedTypes != 0) {
-                  setState(() => _selectedTypes = 0);
-                }
-              },
-            ),
-            for (int i = 0; i < 4; ++i) ...[
-              _TypeFilterChip(
-                label: Text(
-                  '${InformationType.values[i].name[0].toUpperCase()}${InformationType.values[i].name.substring(1)}s',
+        Selector<InformationProvider, Set<InformationType>>(
+          selector: (_, p) => p.filter.types,
+          builder: (c, types, p) {
+            final p = c.read<InformationProvider>();
+
+            return Wrap(
+              spacing: 4,
+              children: [
+                _TypeFilterChip(
+                  label: const Text('All'),
+                  selected: types.isEmpty,
+                  onSelected: () => _selectType(p, null),
                 ),
-                selected: (_selectedTypes & (1 << i)) > 0,
-                onSelected: () => _selectType(InformationType.values[i]),
-                onUnselected: () => _unselectType(InformationType.values[i]),
-              ),
-            ],
-          ],
+                for (int i = 0; i < 4; ++i) ...[
+                  _TypeFilterChip(
+                    label: Text(
+                      '${InformationType.values[i].name[0].toUpperCase()}${InformationType.values[i].name.substring(1)}s',
+                    ),
+                    selected: types.contains(InformationType.values[i]),
+                    onSelected: () => _selectType(p, InformationType.values[i]),
+                    onUnselected: () =>
+                        _unselectType(p, InformationType.values[i]),
+                  ),
+                ],
+              ],
+            );
+          },
         ),
         const SizedBox(height: 24),
         SizedBox(

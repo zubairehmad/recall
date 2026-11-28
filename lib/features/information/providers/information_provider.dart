@@ -61,10 +61,6 @@ class InformationProvider with ChangeNotifier {
 
   InformationFilter get filter => _filter;
   bool get isInitialized => _initialized;
-  bool get advancedFiltersOn =>
-      _filter.searchQuery.isNotEmpty ||
-      _filter.claimStatuses.isNotEmpty ||
-      _filter.types.length > 1;
 
   List<Information> get filteredInformation {
     if (!_initialized) return [];
