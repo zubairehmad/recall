@@ -4,9 +4,49 @@ import '../repositories/information_repository.dart';
 import '../../statistics/providers/information_stats_provider.dart';
 import '../models/information.dart';
 
+enum InformationSortOrder {
+  newestFirst,
+  oldestFirst,
+}
+
+class InformationFilter {
+  final String searchQuery;
+  final Set<InformationType> types;
+  final Set<ClaimStatus> claimStatuses;
+  final InformationSortOrder sortOrder;
+
+  const InformationFilter({
+    this.searchQuery = '',
+    this.types = const {},
+    this.claimStatuses = const {},
+    this.sortOrder = InformationSortOrder.oldestFirst,
+  });
+
+  bool get isActive =>
+      searchQuery.isNotEmpty ||
+      types.isNotEmpty ||
+      claimStatuses.isNotEmpty ||
+      sortOrder != InformationSortOrder.oldestFirst;
+
+  InformationFilter copyWith({
+    String? searchQuery,
+    Set<InformationType>? types,
+    Set<ClaimStatus>? claimStatuses,
+    InformationSortOrder? sortOrder,
+  }) {
+    return InformationFilter(
+      searchQuery: searchQuery ?? this.searchQuery,
+      types: types ?? this.types,
+      claimStatuses: claimStatuses ?? this.claimStatuses,
+      sortOrder: sortOrder ?? this.sortOrder,
+    );
+  }
+}
+
 class InformationProvider with ChangeNotifier {
   late final List<Information> _information;
   final InformationStatsProvider _statsProvider;
+  InformationFilter _filter = const InformationFilter();
   bool _initialized = false;
 
   InformationProvider(this._statsProvider) {
@@ -31,7 +71,41 @@ class InformationProvider with ChangeNotifier {
         .toList();
   }
 
+  InformationFilter get filter => _filter;
   bool get isInitialized => _initialized;
+  bool get isFilterActive => _filter.isActive;
+
+  List<Information> get filteredInformation {
+    if (!_initialized) return [];
+
+    var filtered = _information.where((info) {
+      if (_filter.searchQuery.isNotEmpty) {
+        final query = _filter.searchQuery.toLowerCase();
+
+        if (!info.title.toLowerCase().contains(query)) {
+          return false;
+        }
+      }
+
+      if (_filter.types.isNotEmpty && !_filter.types.contains(info.type)) {
+        return false;
+      }
+
+      if (_filter.claimStatuses.isNotEmpty &&
+          (info.claimStatus == null ||
+              !_filter.claimStatuses.contains(info.claimStatus))) {
+        return false;
+      }
+
+      return true;
+    }).toList();
+
+    if (_filter.sortOrder == InformationSortOrder.newestFirst) {
+      filtered = filtered.reversed.toList();
+    }
+
+    return filtered;
+  }
 
   Future<void> _initialize() async {
     _information = await InformationRepository.getAll();
@@ -81,5 +155,21 @@ class InformationProvider with ChangeNotifier {
     notifyListeners();
 
     return true;
+  }
+
+  void updateFilter(InformationFilter filter) {
+    _filter = filter;
+    notifyListeners();
+  }
+
+  void updateSearchQuery(String query) {
+    if (_filter.searchQuery == query) return;
+    _filter = _filter.copyWith(searchQuery: query);
+    notifyListeners();
+  }
+
+  void clearFilter() {
+    _filter = const InformationFilter();
+    notifyListeners();
   }
 }

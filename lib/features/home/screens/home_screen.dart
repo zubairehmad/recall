@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/widgets/custom_sliver_app_bar.dart';
-import '../../../core/widgets/custom_search_bar.dart';
 import '../widgets/quick_add_section.dart';
 import '../widgets/basic_overview_section.dart';
 import '../widgets/recently_added_section.dart';
+import '../../../core/widgets/custom_sliver_app_bar.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -27,12 +26,7 @@ class HomeScreen extends StatelessWidget {
             subtitle: 'Your personal knowledge space.',
           ),
           SliverToBoxAdapter(
-            child: Padding(
-              padding: padding,
-              child: CustomSearchBar(
-                hintText: 'Search your knowledge...',
-              ),
-            ),
+            child: SizedBox(height: 12),
           ),
           SliverPadding(
             padding: padding,
