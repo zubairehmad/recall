@@ -23,7 +23,10 @@ class InformationFilter {
   });
 
   bool get isActive =>
-      searchQuery.isNotEmpty || types.isNotEmpty || claimStatuses.isNotEmpty;
+      searchQuery.isNotEmpty ||
+      types.isNotEmpty ||
+      claimStatuses.isNotEmpty ||
+      sortOrder != InformationSortOrder.oldestFirst;
 
   InformationFilter copyWith({
     String? searchQuery,

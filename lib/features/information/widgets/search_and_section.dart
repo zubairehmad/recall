@@ -202,20 +202,20 @@ class FilterOptionSheetWidget extends StatelessWidget {
               selector: (_, p) => p.filter.sortOrder,
               builder: (context, sortOrder, _) {
                 final p = context.read<InformationProvider>();
-                return DropdownButton<InformationSortOrder>(
-                  items: const [
-                    DropdownMenuItem(
+                return DropdownMenu(
+                  dropdownMenuEntries: const [
+                    DropdownMenuEntry(
                       value: InformationSortOrder.newestFirst,
-                      child: Text('Newest first'),
+                      label: 'Newest first',
                     ),
-                    DropdownMenuItem(
+                    DropdownMenuEntry(
                       value: InformationSortOrder.oldestFirst,
-                      child: Text('Oldest first'),
+                      label: 'Oldest first',
                     ),
                   ],
-                  value: sortOrder,
-                  focusColor: Colors.transparent,
-                  onChanged: (option) {
+                  selectOnly: true,
+                  initialSelection: sortOrder,
+                  onSelected: (option) {
                     if (option != null && option != sortOrder) {
                       p.updateFilter(p.filter.copyWith(sortOrder: option));
                     }
@@ -226,7 +226,7 @@ class FilterOptionSheetWidget extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        Text(
+        const Text(
           'Information types',
           style: textStyle,
         ),
