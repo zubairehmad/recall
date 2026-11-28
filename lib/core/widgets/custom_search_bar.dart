@@ -4,13 +4,15 @@ class CustomSearchBar extends StatefulWidget {
   final String hintText;
   final bool disable;
   final List<Widget>? trailing;
+  final String text;
   final void Function(String)? onChanged;
 
   const CustomSearchBar({
     super.key,
     required this.hintText,
-    this.trailing,
+    this.text = '',
     this.disable = false,
+    this.trailing,
     this.onChanged,
   });
 
@@ -69,6 +71,13 @@ class _CustomSearchBarState extends State<CustomSearchBar> {
   @override
   void didUpdateWidget(covariant CustomSearchBar oldWidget) {
     super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.text != widget.text && _controller.text != widget.text) {
+      _controller.value = TextEditingValue(
+        text: widget.text,
+        selection: TextSelection.collapsed(offset: widget.text.length),
+      );
+    }
 
     if (oldWidget.trailing != widget.trailing) {
       _trailing =

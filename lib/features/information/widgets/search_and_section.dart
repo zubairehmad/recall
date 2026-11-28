@@ -33,16 +33,22 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
     return SliverMainAxisGroup(
       slivers: [
         SliverToBoxAdapter(
-          child: CustomSearchBar(
-            hintText: 'Search your collection...',
-            disable: widget.disable,
-            onChanged: _onSearchChanged,
-            trailing: [
-              IconButton(
-                onPressed: widget.disable ? null : _handleFilterOptions,
-                icon: const Icon(Icons.tune),
-              ),
-            ],
+          child: Selector<InformationProvider, String>(
+            selector: (_, p) => p.filter.searchQuery,
+            builder: (_, query, _) {
+              return CustomSearchBar(
+                text: query,
+                hintText: 'Search your collection...',
+                disable: widget.disable,
+                onChanged: _onSearchChanged,
+                trailing: [
+                  IconButton(
+                    onPressed: widget.disable ? null : _handleFilterOptions,
+                    icon: const Icon(Icons.tune),
+                  ),
+                ],
+              );
+            },
           ),
         ),
         const SliverToBoxAdapter(
