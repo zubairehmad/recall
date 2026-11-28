@@ -39,9 +39,7 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
             onChanged: _onSearchChanged,
             trailing: [
               IconButton(
-                onPressed: widget.disable
-                    ? null
-                    : () => _handleFilterOptions(context),
+                onPressed: widget.disable ? null : _handleFilterOptions,
                 icon: const Icon(Icons.tune),
               ),
             ],
@@ -62,8 +60,7 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
                     label: const Text('All'),
                     selected: types.isEmpty,
                     disable: shouldDisable || widget.disable,
-                    onSelected: () =>
-                        _setSelectedType(context, types.firstOrNull, null),
+                    onSelected: () => _setSelectedType(types.firstOrNull, null),
                   ),
                   for (int i = 0; i < 4; ++i) ...[
                     _TypeFilterChip(
@@ -73,7 +70,6 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
                       selected: types.firstOrNull == InformationType.values[i],
                       disable: shouldDisable || widget.disable,
                       onSelected: () => _setSelectedType(
-                        context,
                         types.firstOrNull,
                         InformationType.values[i],
                       ),
@@ -99,7 +95,6 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
   }
 
   void _setSelectedType(
-    BuildContext context,
     InformationType? currSelected,
     InformationType? type,
   ) {
@@ -113,7 +108,7 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
     }
   }
 
-  Future<void> _handleFilterOptions(BuildContext context) async {
+  Future<void> _handleFilterOptions() async {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,

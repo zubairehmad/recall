@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-class CustomSearchBar extends StatelessWidget {
+class CustomSearchBar extends StatefulWidget {
   final String hintText;
   final bool disable;
   final List<Widget>? trailing;
@@ -15,21 +15,82 @@ class CustomSearchBar extends StatelessWidget {
   });
 
   @override
+  State<CustomSearchBar> createState() => _CustomSearchBarState();
+}
+
+class _CustomSearchBarState extends State<CustomSearchBar> {
+  final _controller = TextEditingController();
+  List<Widget>? _trailing;
+  bool _clearButtonShown = false;
+
+  Widget _clearButtonWidget() {
+    return IconButton(
+      onPressed: () {
+        _controller.clear();
+        widget.onChanged?.call('');
+      },
+      icon: const Icon(Icons.clear),
+    );
+  }
+
+  void _handleOnUpdate() {
+    if (_controller.text.isNotEmpty != _clearButtonShown) {
+      if (_controller.text.isNotEmpty) {
+        setState(
+          () => _trailing =
+              <Widget>[
+                _clearButtonWidget(),
+              ] +
+              (_trailing ?? []),
+        );
+
+        _clearButtonShown = true;
+      } else {
+        setState(() => _trailing = widget.trailing);
+        _clearButtonShown = false;
+      }
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _trailing = widget.trailing;
+    _controller.addListener(_handleOnUpdate);
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_handleOnUpdate);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant CustomSearchBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.trailing != widget.trailing) {
+      _trailing =
+          (_clearButtonShown ? <Widget>[_clearButtonWidget()] : <Widget>[]) +
+          (widget.trailing ?? []);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme.onSurface.withAlpha(160);
 
     return SearchBar(
-      leading: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        child: Icon(
-          Icons.search,
-          color: color,
-        ),
+      leading: const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 10),
+        child: Icon(Icons.search),
       ),
-      enabled: !disable,
-      trailing: trailing,
-      hintText: hintText,
-      onChanged: onChanged,
+      controller: _controller,
+      enabled: !widget.disable,
+      trailing: _trailing,
+      hintText: widget.hintText,
+      onChanged: widget.onChanged,
       hintStyle: WidgetStateProperty.all(
         TextStyle(color: color),
       ),
