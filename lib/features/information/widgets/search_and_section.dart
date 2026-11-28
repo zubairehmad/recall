@@ -135,7 +135,11 @@ class _FilterOptionSheetWidgetState extends State<FilterOptionSheetWidget> {
     }
 
     if (!types.contains(type)) {
-      p.updateFilter(p.filter.copyWith(types: {...types, type}));
+      if (types.length == InformationType.values.length - 1) {
+        p.updateFilter(p.filter.copyWith(types: {}));
+      } else {
+        p.updateFilter(p.filter.copyWith(types: {...types, type}));
+      }
     }
   }
 
@@ -217,7 +221,7 @@ class _FilterOptionSheetWidgetState extends State<FilterOptionSheetWidget> {
           'Information types',
           style: textStyle,
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 12),
         Selector<InformationProvider, Set<InformationType>>(
           selector: (_, p) => p.filter.types,
           builder: (c, types, p) {
@@ -245,15 +249,6 @@ class _FilterOptionSheetWidgetState extends State<FilterOptionSheetWidget> {
               ],
             );
           },
-        ),
-        const SizedBox(height: 24),
-        SizedBox(
-          width: double.infinity,
-          height: 48,
-          child: ElevatedButton(
-            onPressed: () {},
-            child: const Text('Apply filter'),
-          ),
         ),
       ],
     );
