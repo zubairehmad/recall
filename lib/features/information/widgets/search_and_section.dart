@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../../../core/widgets/custom_search_bar.dart';
 import '../models/information.dart';
+import '../providers/information_provider.dart';
+import '../../../core/widgets/custom_search_bar.dart';
 
 class SearchAndFilterSection extends StatefulWidget {
   final bool disable;
@@ -20,6 +22,12 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
 
   void _setSelectedType(InformationType? type) {
     if (_selectedType != type) {
+      final p = context.read<InformationProvider>();
+      p.updateFilter(
+        p.filter.copyWith(
+          types: type != null ? {type} : {},
+        ),
+      );
       setState(() => _selectedType = type);
     }
   }
@@ -67,28 +75,34 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
         const SliverToBoxAdapter(
           child: SizedBox(height: 8),
         ),
-        SliverToBoxAdapter(
-          child: Wrap(
-            spacing: 2,
-            children: [
-              _TypeFilterChip(
-                label: const Text('All'),
-                selected: _selectedType == null,
-                disable: widget.disable,
-                onSelected: () => _setSelectedType(null),
-              ),
-              for (int i = 0; i < 4; ++i) ...[
-                _TypeFilterChip(
-                  label: Text(
-                    '${InformationType.values[i].name[0].toUpperCase()}${InformationType.values[i].name.substring(1)}s',
+        Selector<InformationProvider, bool>(
+          selector: (_, p) => p.advancedFiltersOn,
+          builder: (context, shouldDisable, _) {
+            return SliverToBoxAdapter(
+              child: Wrap(
+                spacing: 2,
+                children: [
+                  _TypeFilterChip(
+                    label: const Text('All'),
+                    selected: _selectedType == null,
+                    disable: shouldDisable || widget.disable,
+                    onSelected: () => _setSelectedType(null),
                   ),
-                  selected: _selectedType == InformationType.values[i],
-                  disable: widget.disable,
-                  onSelected: () => _setSelectedType(InformationType.values[i]),
-                ),
-              ],
-            ],
-          ),
+                  for (int i = 0; i < 4; ++i) ...[
+                    _TypeFilterChip(
+                      label: Text(
+                        '${InformationType.values[i].name[0].toUpperCase()}${InformationType.values[i].name.substring(1)}s',
+                      ),
+                      selected: _selectedType == InformationType.values[i],
+                      disable: shouldDisable || widget.disable,
+                      onSelected: () =>
+                          _setSelectedType(InformationType.values[i]),
+                    ),
+                  ],
+                ],
+              ),
+            );
+          },
         ),
       ],
     );

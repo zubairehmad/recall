@@ -13,7 +13,7 @@ class InformationListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final infoProvider = context.watch<InformationProvider>();
-    final infoList = infoProvider.informationList;
+    final infoList = infoProvider.filteredInformation;
 
     const padding = EdgeInsets.symmetric(
       horizontal: 12,
@@ -57,7 +57,7 @@ class InformationListScreen extends StatelessWidget {
                         : Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(
+                              const Icon(
                                 Icons.library_books_outlined,
                                 size: 64,
                               ),
