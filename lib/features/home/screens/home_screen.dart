@@ -27,12 +27,7 @@ class HomeScreen extends StatelessWidget {
             subtitle: 'Your personal knowledge space.',
           ),
           SliverToBoxAdapter(
-            child: Padding(
-              padding: padding,
-              child: CustomSearchBar(
-                hintText: 'Search your knowledge...',
-              ),
-            ),
+            child: SizedBox(height: 12),
           ),
           SliverPadding(
             padding: padding,
