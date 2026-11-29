@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'information_form_screen.dart';
 import '../providers/information_provider.dart';
-import '../widgets/search_and_section.dart';
+import '../widgets/search_and_filter_section.dart';
 import '../widgets/information_list_item.dart';
 import '../../../core/widgets/custom_sliver_app_bar.dart';
 
