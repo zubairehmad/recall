@@ -5,6 +5,7 @@ class LegendItem extends StatelessWidget {
   final Color color;
   final int count;
   final bool selected;
+  final VoidCallback? onTap;
 
   const LegendItem({
     super.key,
@@ -12,27 +13,33 @@ class LegendItem extends StatelessWidget {
     required this.color,
     required this.selected,
     required this.count,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadiusGeometry.all(
-            Radius.circular(selected ? 12 : 10),
+    return GestureDetector(
+      onTap: onTap,
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadiusGeometry.all(
+              Radius.circular(selected ? 12 : 10),
+            ),
+            child: SizedBox.square(
+              dimension: selected ? 12 : 10,
+              child: ColoredBox(color: color),
+            ),
           ),
-          child: SizedBox.square(
-            dimension: selected ? 12 : 10,
-            child: ColoredBox(color: color),
+          const SizedBox(width: 8),
+          Text(
+            "$label - $count",
+            style: selected
+                ? const TextStyle(fontWeight: FontWeight.bold)
+                : null,
           ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          "$label - $count",
-          style: selected ? const TextStyle(fontWeight: FontWeight.bold) : null,
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
