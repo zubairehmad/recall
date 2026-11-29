@@ -92,7 +92,7 @@ class InformationProvider with ChangeNotifier {
       }
 
       if (_filter.claimStatuses.isNotEmpty &&
-          (info.claimStatus == null ||
+          (info.claimStatus != null &&
               !_filter.claimStatuses.contains(info.claimStatus))) {
         return false;
       }
