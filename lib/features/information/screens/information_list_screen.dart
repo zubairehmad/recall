@@ -23,8 +23,12 @@ class InformationListScreen extends StatelessWidget {
     return Scaffold(
       body: CustomScrollView(
         slivers: [
+          const SliverToBoxAdapter(
+            child: SizedBox(height: 12),
+          ),
           CustomSliverAppBar(
             title: 'Library',
+            subtitle: 'Knowledge worth remembering.',
             actions: [
               Padding(
                 padding: const EdgeInsetsGeometry.only(right: 8),
