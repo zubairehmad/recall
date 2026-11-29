@@ -35,20 +35,18 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
         SliverToBoxAdapter(
           child: Selector<InformationProvider, String>(
             selector: (_, p) => p.filter.searchQuery,
-            builder: (_, query, _) {
-              return CustomSearchBar(
-                text: query,
-                hintText: 'Search your collection...',
-                disable: widget.disable,
-                onChanged: _onSearchChanged,
-                trailing: [
-                  IconButton(
-                    onPressed: widget.disable ? null : _handleFilterOptions,
-                    icon: const Icon(Icons.tune),
-                  ),
-                ],
-              );
-            },
+            builder: (_, query, _) => CustomSearchBar(
+              text: query,
+              hintText: 'Search your collection...',
+              disable: widget.disable,
+              onChanged: _onSearchChanged,
+              trailing: [
+                IconButton(
+                  onPressed: widget.disable ? null : _handleFilterOptions,
+                  icon: const Icon(Icons.tune),
+                ),
+              ],
+            ),
           ),
         ),
         const SliverToBoxAdapter(
@@ -265,23 +263,84 @@ class FilterOptionSheetWidget extends StatelessWidget {
           builder: (c, types, p) {
             final p = c.read<InformationProvider>();
 
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 4,
+                  children: [
+                    _TypeFilterChip(
+                      label: const Text('All'),
+                      selected: types.isEmpty,
+                      onSelected: () => _selectType(p, null),
+                    ),
+                    for (int i = 0; i < 4; ++i) ...[
+                      _TypeFilterChip(
+                        label: Text(
+                          '${InformationType.values[i].name[0].toUpperCase()}${InformationType.values[i].name.substring(1)}s',
+                        ),
+                        selected: types.contains(InformationType.values[i]),
+                        onSelected: () =>
+                            _selectType(p, InformationType.values[i]),
+                        onUnselected: () =>
+                            _unselectType(p, InformationType.values[i]),
+                      ),
+                    ],
+                  ],
+                ),
+                if (types.isEmpty ||
+                    types.contains(InformationType.claim)) ...const [
+                  SizedBox(height: 12),
+                  _ClaimStatusFilterSection(headingStyle: textStyle),
+                ],
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _ClaimStatusFilterSection extends StatelessWidget {
+  final TextStyle headingStyle;
+
+  const _ClaimStatusFilterSection({
+    required this.headingStyle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Claim statuses',
+          style: headingStyle,
+        ),
+        const SizedBox(height: 12),
+        Selector<InformationProvider, Set<ClaimStatus>>(
+          selector: (_, p) => p.filter.claimStatuses,
+          builder: (ctx, statuses, _) {
+            final p = ctx.read<InformationProvider>();
+
             return Wrap(
               spacing: 4,
               children: [
                 _TypeFilterChip(
                   label: const Text('All'),
-                  selected: types.isEmpty,
-                  onSelected: () => _selectType(p, null),
+                  selected: statuses.isEmpty,
+                  onSelected: () => _selectStatus(p, null),
                 ),
                 for (int i = 0; i < 4; ++i) ...[
                   _TypeFilterChip(
                     label: Text(
-                      '${InformationType.values[i].name[0].toUpperCase()}${InformationType.values[i].name.substring(1)}s',
+                      '${ClaimStatus.values[i].name[0].toUpperCase()}${ClaimStatus.values[i].name.substring(1)}',
                     ),
-                    selected: types.contains(InformationType.values[i]),
-                    onSelected: () => _selectType(p, InformationType.values[i]),
+                    selected: statuses.contains(ClaimStatus.values[i]),
+                    onSelected: () => _selectStatus(p, ClaimStatus.values[i]),
                     onUnselected: () =>
-                        _unselectType(p, InformationType.values[i]),
+                        _unselectStatus(p, ClaimStatus.values[i]),
                   ),
                 ],
               ],
@@ -290,6 +349,38 @@ class FilterOptionSheetWidget extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  void _selectStatus(
+    InformationProvider p,
+    ClaimStatus? status,
+  ) {
+    final statuses = p.filter.claimStatuses;
+
+    if (status == null) {
+      if (statuses.isNotEmpty) {
+        p.updateFilter(p.filter.copyWith(claimStatuses: {}));
+      }
+      return;
+    }
+
+    if (!statuses.contains(status)) {
+      if (statuses.length == InformationType.values.length - 1) {
+        p.updateFilter(p.filter.copyWith(claimStatuses: {}));
+      } else {
+        p.updateFilter(p.filter.copyWith(claimStatuses: {...statuses, status}));
+      }
+    }
+  }
+
+  void _unselectStatus(InformationProvider p, ClaimStatus status) {
+    final statuses = p.filter.claimStatuses;
+
+    if (statuses.contains(status)) {
+      final newTypes = {...statuses};
+      newTypes.remove(status);
+      p.updateFilter(p.filter.copyWith(claimStatuses: newTypes));
+    }
   }
 }
 
