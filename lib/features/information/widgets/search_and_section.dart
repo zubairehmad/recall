@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'filtering_chips.dart';
 import '../models/information.dart';
 import '../providers/information_provider.dart';
 import '../../../core/widgets/custom_search_bar.dart';
@@ -35,56 +36,30 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
         SliverToBoxAdapter(
           child: Selector<InformationProvider, String>(
             selector: (_, p) => p.filter.searchQuery,
-            builder: (_, query, _) {
-              return CustomSearchBar(
-                text: query,
-                hintText: 'Search your collection...',
-                disable: widget.disable,
-                onChanged: _onSearchChanged,
-                trailing: [
-                  IconButton(
-                    onPressed: widget.disable ? null : _handleFilterOptions,
-                    icon: const Icon(Icons.tune),
-                  ),
-                ],
-              );
-            },
+            builder: (_, query, _) => CustomSearchBar(
+              text: query,
+              hintText: 'Search your collection...',
+              disable: widget.disable,
+              onChanged: _onSearchChanged,
+              trailing: [
+                IconButton(
+                  onPressed: widget.disable ? null : _handleFilterOptions,
+                  icon: const Icon(Icons.tune),
+                ),
+              ],
+            ),
           ),
         ),
         const SliverToBoxAdapter(
           child: SizedBox(height: 8),
         ),
-        Selector<InformationProvider, Set<InformationType>>(
-          selector: (_, p) => p.filter.types,
-          builder: (context, types, _) {
-            final shouldDisable = types.length > 1;
-            return SliverToBoxAdapter(
-              child: Wrap(
-                spacing: 2,
-                children: [
-                  _TypeFilterChip(
-                    label: const Text('All'),
-                    selected: types.isEmpty,
-                    disable: shouldDisable || widget.disable,
-                    onSelected: () => _setSelectedType(types.firstOrNull, null),
-                  ),
-                  for (int i = 0; i < 4; ++i) ...[
-                    _TypeFilterChip(
-                      label: Text(
-                        '${InformationType.values[i].name[0].toUpperCase()}${InformationType.values[i].name.substring(1)}s',
-                      ),
-                      selected: types.firstOrNull == InformationType.values[i],
-                      disable: shouldDisable || widget.disable,
-                      onSelected: () => _setSelectedType(
-                        types.firstOrNull,
-                        InformationType.values[i],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            );
-          },
+        SliverToBoxAdapter(
+          child: FilteringChips(
+            selector: (_, p) => p.filter.types,
+            allowSelectMultiple: false,
+            disable: (p) =>
+                p.filter.claimStatuses.isNotEmpty || p.filter.types.length > 1,
+          ),
         ),
       ],
     );
@@ -98,20 +73,6 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
 
       context.read<InformationProvider>().updateSearchQuery(query);
     });
-  }
-
-  void _setSelectedType(
-    InformationType? currSelected,
-    InformationType? type,
-  ) {
-    if (currSelected != type) {
-      final p = context.read<InformationProvider>();
-      p.updateFilter(
-        p.filter.copyWith(
-          types: type != null ? {type} : {},
-        ),
-      );
-    }
   }
 
   Future<void> _handleFilterOptions() async {
@@ -141,44 +102,6 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
 
 class FilterOptionSheetWidget extends StatelessWidget {
   const FilterOptionSheetWidget({super.key});
-
-  void _selectType(
-    InformationProvider p,
-    InformationType? type,
-  ) {
-    final types = p.filter.types;
-
-    if (type == null) {
-      if (types.isNotEmpty) {
-        p.updateFilter(p.filter.copyWith(types: {}));
-      }
-      return;
-    }
-
-    if (!types.contains(type)) {
-      if (types.length == InformationType.values.length - 1) {
-        p.updateFilter(p.filter.copyWith(types: {}));
-      } else {
-        p.updateFilter(p.filter.copyWith(types: {...types, type}));
-      }
-    }
-  }
-
-  void _unselectType(InformationProvider p, InformationType type) {
-    final types = p.filter.types;
-
-    if (types.contains(type)) {
-      final newTypes = {...types};
-      newTypes.remove(type);
-      p.updateFilter(p.filter.copyWith(types: newTypes));
-    }
-  }
-
-  void _clearFilter(InformationProvider p) {
-    if (p.isFilterActive) {
-      p.updateFilter(const InformationFilter());
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -255,91 +178,28 @@ class FilterOptionSheetWidget extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        const Text(
-          'Information types',
-          style: textStyle,
+        FilteringChips(
+          headingText: 'Information types',
+          selector: (_, p) => p.filter.types,
         ),
         const SizedBox(height: 12),
-        Selector<InformationProvider, Set<InformationType>>(
-          selector: (_, p) => p.filter.types,
-          builder: (c, types, p) {
-            final p = c.read<InformationProvider>();
-
-            return Wrap(
-              spacing: 4,
-              children: [
-                _TypeFilterChip(
-                  label: const Text('All'),
-                  selected: types.isEmpty,
-                  onSelected: () => _selectType(p, null),
-                ),
-                for (int i = 0; i < 4; ++i) ...[
-                  _TypeFilterChip(
-                    label: Text(
-                      '${InformationType.values[i].name[0].toUpperCase()}${InformationType.values[i].name.substring(1)}s',
-                    ),
-                    selected: types.contains(InformationType.values[i]),
-                    onSelected: () => _selectType(p, InformationType.values[i]),
-                    onUnselected: () =>
-                        _unselectType(p, InformationType.values[i]),
-                  ),
-                ],
-              ],
-            );
-          },
+        Selector<InformationProvider, bool>(
+          selector: (_, p) =>
+              p.filter.types.isNotEmpty &&
+              !p.filter.types.contains(InformationType.claim),
+          builder: (_, disable, _) => FilteringChips(
+            headingText: 'Claim statuses',
+            disable: (_) => disable,
+            selector: (_, p) => p.filter.claimStatuses,
+          ),
         ),
       ],
     );
   }
-}
 
-class _TypeFilterChip extends StatelessWidget {
-  final Widget label;
-  final bool selected;
-  final bool disable;
-  final VoidCallback onSelected;
-  final VoidCallback? onUnselected;
-
-  const _TypeFilterChip({
-    required this.label,
-    required this.selected,
-    required this.onSelected,
-    this.onUnselected,
-    this.disable = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Card(
-      color: disable
-          ? theme.disabledColor
-          : selected
-          ? theme.brightness == Brightness.dark
-                ? Colors.blueGrey
-                : Colors.blueGrey.shade100
-          : null,
-      shape: selected || disable
-          ? const RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(12)),
-            )
-          : null,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: disable
-            ? null
-            : selected
-            ? onUnselected
-            : onSelected,
-        child: Padding(
-          padding: const EdgeInsetsGeometry.symmetric(
-            horizontal: 12,
-            vertical: 6,
-          ),
-          child: label,
-        ),
-      ),
-    );
+  void _clearFilter(InformationProvider p) {
+    if (p.isFilterActive) {
+      p.updateFilter(const InformationFilter());
+    }
   }
 }
