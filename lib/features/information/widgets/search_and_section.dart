@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'filtering_chips.dart';
 import '../models/information.dart';
 import '../providers/information_provider.dart';
 import '../../../core/widgets/custom_search_bar.dart';
@@ -52,39 +53,13 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
         const SliverToBoxAdapter(
           child: SizedBox(height: 8),
         ),
-        Selector<InformationProvider, Set<InformationType>>(
-          selector: (_, p) => p.filter.types,
-          builder: (context, types, _) {
-            final p = context.read<InformationProvider>();
-            final shouldDisable =
-                p.filter.claimStatuses.isNotEmpty || types.length > 1;
-            return SliverToBoxAdapter(
-              child: Wrap(
-                spacing: 2,
-                children: [
-                  _TypeFilterChip(
-                    label: const Text('All'),
-                    selected: types.isEmpty,
-                    disable: shouldDisable || widget.disable,
-                    onSelected: () => _setSelectedType(types.firstOrNull, null),
-                  ),
-                  for (int i = 0; i < 4; ++i) ...[
-                    _TypeFilterChip(
-                      label: Text(
-                        '${InformationType.values[i].displayName}s',
-                      ),
-                      selected: types.firstOrNull == InformationType.values[i],
-                      disable: shouldDisable || widget.disable,
-                      onSelected: () => _setSelectedType(
-                        types.firstOrNull,
-                        InformationType.values[i],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            );
-          },
+        SliverToBoxAdapter(
+          child: FilteringChips(
+            selector: (_, p) => p.filter.types,
+            allowSelectMultiple: false,
+            disable: (p) =>
+                p.filter.claimStatuses.isNotEmpty || p.filter.types.length > 1,
+          ),
         ),
       ],
     );
@@ -98,20 +73,6 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
 
       context.read<InformationProvider>().updateSearchQuery(query);
     });
-  }
-
-  void _setSelectedType(
-    InformationType? currSelected,
-    InformationType? type,
-  ) {
-    if (currSelected != type) {
-      final p = context.read<InformationProvider>();
-      p.updateFilter(
-        p.filter.copyWith(
-          types: type != null ? {type} : {},
-        ),
-      );
-    }
   }
 
   Future<void> _handleFilterOptions() async {
@@ -141,44 +102,6 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
 
 class FilterOptionSheetWidget extends StatelessWidget {
   const FilterOptionSheetWidget({super.key});
-
-  void _selectType(
-    InformationProvider p,
-    InformationType? type,
-  ) {
-    final types = p.filter.types;
-
-    if (type == null) {
-      if (types.isNotEmpty) {
-        p.updateFilter(p.filter.copyWith(types: {}));
-      }
-      return;
-    }
-
-    if (!types.contains(type)) {
-      if (types.length == InformationType.values.length - 1) {
-        p.updateFilter(p.filter.copyWith(types: {}));
-      } else {
-        p.updateFilter(p.filter.copyWith(types: {...types, type}));
-      }
-    }
-  }
-
-  void _unselectType(InformationProvider p, InformationType type) {
-    final types = p.filter.types;
-
-    if (types.contains(type)) {
-      final newTypes = {...types};
-      newTypes.remove(type);
-      p.updateFilter(p.filter.copyWith(types: newTypes));
-    }
-  }
-
-  void _clearFilter(InformationProvider p) {
-    if (p.isFilterActive) {
-      p.updateFilter(const InformationFilter());
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -255,182 +178,27 @@ class FilterOptionSheetWidget extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        const Text(
-          'Information types',
-          style: textStyle,
-        ),
-        const SizedBox(height: 8),
-        Selector<InformationProvider, Set<InformationType>>(
+        FilteringChips(
+          headingText: 'Information types',
           selector: (_, p) => p.filter.types,
-          builder: (c, types, p) {
-            final p = c.read<InformationProvider>();
-
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 4,
-                  children: [
-                    _TypeFilterChip(
-                      label: const Text('All'),
-                      selected: types.isEmpty,
-                      onSelected: () => _selectType(p, null),
-                    ),
-                    for (int i = 0; i < 4; ++i) ...[
-                      _TypeFilterChip(
-                        label: Text(
-                          '${InformationType.values[i].displayName}s',
-                        ),
-                        selected: types.contains(InformationType.values[i]),
-                        onSelected: () =>
-                            _selectType(p, InformationType.values[i]),
-                        onUnselected: () =>
-                            _unselectType(p, InformationType.values[i]),
-                      ),
-                    ],
-                  ],
-                ),
-                if (types.isEmpty ||
-                    types.contains(InformationType.claim)) ...const [
-                  SizedBox(height: 12),
-                  _ClaimStatusFilterSection(headingStyle: textStyle),
-                ],
-              ],
-            );
-          },
         ),
-      ],
-    );
-  }
-}
-
-class _ClaimStatusFilterSection extends StatelessWidget {
-  final TextStyle headingStyle;
-
-  const _ClaimStatusFilterSection({
-    required this.headingStyle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Claim statuses',
-          style: headingStyle,
-        ),
-        const SizedBox(height: 8),
-        Selector<InformationProvider, Set<ClaimStatus>>(
-          selector: (_, p) => p.filter.claimStatuses,
-          builder: (ctx, statuses, _) {
-            final p = ctx.read<InformationProvider>();
-
-            return Wrap(
-              spacing: 4,
-              children: [
-                _TypeFilterChip(
-                  label: const Text('All'),
-                  selected: statuses.isEmpty,
-                  onSelected: () => _selectStatus(p, null),
-                ),
-                for (int i = 0; i < 4; ++i) ...[
-                  _TypeFilterChip(
-                    label: Text(ClaimStatus.values[i].displayName),
-                    selected: statuses.contains(ClaimStatus.values[i]),
-                    onSelected: () => _selectStatus(p, ClaimStatus.values[i]),
-                    onUnselected: () =>
-                        _unselectStatus(p, ClaimStatus.values[i]),
-                  ),
-                ],
-              ],
-            );
-          },
-        ),
-      ],
-    );
-  }
-
-  void _selectStatus(
-    InformationProvider p,
-    ClaimStatus? status,
-  ) {
-    final statuses = p.filter.claimStatuses;
-
-    if (status == null) {
-      if (statuses.isNotEmpty) {
-        p.updateFilter(p.filter.copyWith(claimStatuses: {}));
-      }
-      return;
-    }
-
-    if (!statuses.contains(status)) {
-      if (statuses.length == InformationType.values.length - 1) {
-        p.updateFilter(p.filter.copyWith(claimStatuses: {}));
-      } else {
-        p.updateFilter(p.filter.copyWith(claimStatuses: {...statuses, status}));
-      }
-    }
-  }
-
-  void _unselectStatus(InformationProvider p, ClaimStatus status) {
-    final statuses = p.filter.claimStatuses;
-
-    if (statuses.contains(status)) {
-      final newTypes = {...statuses};
-      newTypes.remove(status);
-      p.updateFilter(p.filter.copyWith(claimStatuses: newTypes));
-    }
-  }
-}
-
-class _TypeFilterChip extends StatelessWidget {
-  final Widget label;
-  final bool selected;
-  final bool disable;
-  final VoidCallback onSelected;
-  final VoidCallback? onUnselected;
-
-  const _TypeFilterChip({
-    required this.label,
-    required this.selected,
-    required this.onSelected,
-    this.onUnselected,
-    this.disable = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Card(
-      color: disable
-          ? theme.disabledColor
-          : selected
-          ? theme.brightness == Brightness.dark
-                ? Colors.blueGrey
-                : Colors.blueGrey.shade100
-          : null,
-      shape: selected || disable
-          ? const RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(12)),
-            )
-          : null,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: disable
-            ? null
-            : selected
-            ? onUnselected
-            : onSelected,
-        child: Padding(
-          padding: const EdgeInsetsGeometry.symmetric(
-            horizontal: 12,
-            vertical: 6,
+        Selector<InformationProvider, bool>(
+          selector: (_, p) =>
+              p.filter.types.isNotEmpty &&
+              !p.filter.types.contains(InformationType.claim),
+          builder: (_, disable, _) => FilteringChips(
+            headingText: 'Claim statuses',
+            disable: (_) => disable,
+            selector: (_, p) => p.filter.claimStatuses,
           ),
-          child: label,
         ),
-      ),
+      ],
     );
+  }
+
+  void _clearFilter(InformationProvider p) {
+    if (p.isFilterActive) {
+      p.updateFilter(const InformationFilter());
+    }
   }
 }
