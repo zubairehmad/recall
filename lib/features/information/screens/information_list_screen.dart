@@ -43,9 +43,6 @@ class InformationListScreen extends StatelessWidget {
               disable: infoList.isEmpty && !infoProvider.isFilterActive,
             ),
           ),
-          const SliverToBoxAdapter(
-            child: SizedBox(height: 8),
-          ),
           infoList.isEmpty
               ? SliverFillRemaining(
                   child: Padding(

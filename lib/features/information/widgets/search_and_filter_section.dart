@@ -42,6 +42,32 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
               disable: widget.disable,
               onChanged: _onSearchChanged,
               trailing: [
+                Selector<InformationProvider, bool>(
+                  selector: (_, p) =>
+                      p.filter.claimStatuses.isNotEmpty ||
+                      p.filter.sortOrder != InformationSortOrder.oldestFirst ||
+                      p.filter.types.isNotEmpty,
+                  builder: (ctx, shouldShow, _) {
+                    if (!shouldShow) {
+                      return const SizedBox.shrink();
+                    }
+
+                    return Tooltip(
+                      message: 'Clear filters',
+                      child: IconButton(
+                        onPressed: () {
+                          ctx.read<InformationProvider>().updateFilter(
+                            const InformationFilter(),
+                          );
+                        },
+                        icon: const Icon(
+                          Icons.filter_alt_off_outlined,
+                          color: Colors.red,
+                        ),
+                      ),
+                    );
+                  },
+                ),
                 IconButton(
                   onPressed: widget.disable ? null : _handleFilterOptions,
                   icon: const Icon(Icons.tune),
