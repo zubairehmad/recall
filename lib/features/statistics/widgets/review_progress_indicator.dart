@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/information_stats_provider.dart';
+import '../../information/models/information.dart';
+import '../../information/providers/information_provider.dart';
+import '../../navigation/providers/main_navigation_provider.dart';
 
 class ReviewProgressIndicator extends StatelessWidget {
   const ReviewProgressIndicator({super.key});
@@ -21,34 +24,50 @@ class ReviewProgressIndicator extends StatelessWidget {
     }
 
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Claim Review Progress',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
+      clipBehavior: Clip.hardEdge,
+      child: InkWell(
+        onTap: reviewed == total
+            ? null
+            : () {
+                context.read<InformationProvider>().updateFilter(
+                  const InformationFilter(
+                    types: {InformationType.claim},
+                    claimStatuses: {ClaimStatus.unreviewed},
                   ),
-                ),
-                Text('$reviewed/$total'),
-              ],
-            ),
-            const SizedBox(height: 12),
-            LinearProgressIndicator(
-              value: reviewed / total,
-              minHeight: 6,
-              color: Colors.green.shade700,
-              backgroundColor: isDarkMode
-                  ? Colors.grey.shade700
-                  : Colors.grey.shade400,
-              borderRadius: const BorderRadius.all(Radius.circular(28)),
-            ),
-          ],
+                );
+                context.read<MainNavigationProvider>().navigateTo(
+                  MainTab.library,
+                );
+              },
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Claim Review Progress',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text('$reviewed/$total'),
+                ],
+              ),
+              const SizedBox(height: 12),
+              LinearProgressIndicator(
+                value: reviewed / total,
+                minHeight: 6,
+                color: Colors.green.shade700,
+                backgroundColor: isDarkMode
+                    ? Colors.grey.shade700
+                    : Colors.grey.shade400,
+                borderRadius: const BorderRadius.all(Radius.circular(28)),
+              ),
+            ],
+          ),
         ),
       ),
     );
