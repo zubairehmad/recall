@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../information/providers/information_provider.dart';
 import '../../information/widgets/information_list_item.dart';
+import '../../information/providers/information_provider.dart';
+import '../../navigation/providers/main_navigation_provider.dart';
 
 class RecentlyAddedSection extends StatelessWidget {
   const RecentlyAddedSection({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final recentlyAdded = context
-        .watch<InformationProvider>()
-        .recentlyAddedList;
+    final infoProvider = context.watch<InformationProvider>();
+    final navProvider = context.read<MainNavigationProvider>();
+
+    final recentlyAdded = infoProvider.recentlyAddedList;
 
     if (recentlyAdded.isEmpty) {
       return const SliverToBoxAdapter(
@@ -33,7 +35,14 @@ class RecentlyAddedSection extends StatelessWidget {
                 ),
               ),
               TextButton.icon(
-                onPressed: () {},
+                onPressed: () {
+                  infoProvider.updateFilter(
+                    const InformationFilter(
+                      sortOrder: InformationSortOrder.newestFirst,
+                    ),
+                  );
+                  navProvider.navigateTo(MainTab.library);
+                },
                 label: const Text('See all'),
                 icon: const Icon(Icons.arrow_forward),
                 iconAlignment: IconAlignment.end,
