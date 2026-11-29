@@ -32,13 +32,33 @@ class InfoDistributionCard extends StatelessWidget {
         DistributionCard(
           sections: [
             if (cnts.$1 > 0)
-              (label: 'Claims', count: cnts.$1, color: Colors.blue),
+              (
+                label: 'Claim',
+                pluralLabel: 'Claims',
+                count: cnts.$1,
+                color: Colors.blue,
+              ),
             if (cnts.$2 > 0)
-              (label: 'Facts', count: cnts.$2, color: Colors.orange),
+              (
+                label: 'Fact',
+                pluralLabel: 'Facts',
+                count: cnts.$2,
+                color: Colors.orange,
+              ),
             if (cnts.$3 > 0)
-              (label: 'Tips', count: cnts.$3, color: Colors.green),
+              (
+                label: 'Tip',
+                pluralLabel: 'Tips',
+                count: cnts.$3,
+                color: Colors.green,
+              ),
             if (cnts.$4 > 0)
-              (label: 'Notes', count: cnts.$4, color: Colors.purple),
+              (
+                label: 'Note',
+                pluralLabel: 'Notes',
+                count: cnts.$4,
+                color: Colors.purple,
+              ),
           ],
         ),
       ],

@@ -9,6 +9,7 @@ class DistributionCard extends StatefulWidget {
       MaterialColor color,
       int count,
       String label,
+      String pluralLabel,
     })
   >
   sections;
@@ -145,7 +146,11 @@ class _DistributionCardState extends State<DistributionCard> {
                           ),
                           Text(
                             _selectedIdx != null
-                                ? widget.sections[_selectedIdx!].label
+                                ? widget.sections[_selectedIdx!].count > 1
+                                      ? widget
+                                            .sections[_selectedIdx!]
+                                            .pluralLabel
+                                      : widget.sections[_selectedIdx!].label
                                 : 'Total',
                             style: Theme.of(
                               context,
