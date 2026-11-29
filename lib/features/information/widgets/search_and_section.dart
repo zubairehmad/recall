@@ -55,7 +55,9 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
         Selector<InformationProvider, Set<InformationType>>(
           selector: (_, p) => p.filter.types,
           builder: (context, types, _) {
-            final shouldDisable = types.length > 1;
+            final p = context.read<InformationProvider>();
+            final shouldDisable =
+                p.filter.claimStatuses.isNotEmpty || types.length > 1;
             return SliverToBoxAdapter(
               child: Wrap(
                 spacing: 2,
@@ -69,7 +71,7 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
                   for (int i = 0; i < 4; ++i) ...[
                     _TypeFilterChip(
                       label: Text(
-                        '${InformationType.values[i].name[0].toUpperCase()}${InformationType.values[i].name.substring(1)}s',
+                        '${InformationType.values[i].displayName}s',
                       ),
                       selected: types.firstOrNull == InformationType.values[i],
                       disable: shouldDisable || widget.disable,
