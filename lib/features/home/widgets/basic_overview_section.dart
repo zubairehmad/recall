@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../information/models/information.dart';
+import '../../information/providers/information_provider.dart';
+import '../../navigation/providers/main_navigation_provider.dart';
 import '../../statistics/providers/information_stats_provider.dart';
 
 class BasicOverviewSection extends StatelessWidget {
@@ -8,6 +11,9 @@ class BasicOverviewSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final navProvider = context.read<MainNavigationProvider>();
+    final infoProvider = context.read<InformationProvider>();
+
     return SliverMainAxisGroup(
       slivers: [
         SliverToBoxAdapter(
@@ -15,14 +21,14 @@ class BasicOverviewSection extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text(
-                'Your collection',
+                'Collection overview',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 16,
                 ),
               ),
               TextButton.icon(
-                onPressed: () {},
+                onPressed: () => navProvider.navigateTo(MainTab.statistics),
                 label: const Text('See more'),
                 icon: const Icon(Icons.arrow_forward),
                 iconAlignment: IconAlignment.end,
@@ -57,7 +63,10 @@ class BasicOverviewSection extends StatelessWidget {
                       icon: const Icon(Icons.library_books),
                       number: cnts.$1,
                       text: 'Total saved',
-                      onPressed: () {},
+                      onPressed: () {
+                        infoProvider.updateFilter(const InformationFilter());
+                        navProvider.navigateTo(MainTab.library);
+                      },
                     ),
                   ),
                   SizedBox(
@@ -66,7 +75,19 @@ class BasicOverviewSection extends StatelessWidget {
                       icon: const Icon(Icons.verified_outlined),
                       number: cnts.$2,
                       text: 'Reviewed claims',
-                      onPressed: () {},
+                      onPressed: () {
+                        infoProvider.updateFilter(
+                          const InformationFilter(
+                            types: {InformationType.claim},
+                            claimStatuses: {
+                              ClaimStatus.disputed,
+                              ClaimStatus.incorrect,
+                              ClaimStatus.verified,
+                            },
+                          ),
+                        );
+                        navProvider.navigateTo(MainTab.library);
+                      },
                     ),
                   ),
                   SizedBox(
@@ -75,7 +96,12 @@ class BasicOverviewSection extends StatelessWidget {
                       icon: const Icon(Icons.lightbulb_outline),
                       number: cnts.$3,
                       text: 'Tips',
-                      onPressed: () {},
+                      onPressed: () {
+                        infoProvider.updateFilter(
+                          const InformationFilter(types: {InformationType.tip}),
+                        );
+                        navProvider.navigateTo(MainTab.library);
+                      },
                     ),
                   ),
                   SizedBox(
@@ -84,7 +110,14 @@ class BasicOverviewSection extends StatelessWidget {
                       icon: const Icon(Icons.bookmark_outline),
                       number: cnts.$4,
                       text: 'Notes',
-                      onPressed: () {},
+                      onPressed: () {
+                        infoProvider.updateFilter(
+                          const InformationFilter(
+                            types: {InformationType.note},
+                          ),
+                        );
+                        navProvider.navigateTo(MainTab.library);
+                      },
                     ),
                   ),
                 ],

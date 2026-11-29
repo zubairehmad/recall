@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+// ignore: depend_on_referenced_packages
+import 'package:collection/collection.dart';
 
 import '../repositories/information_repository.dart';
 import '../../statistics/providers/information_stats_provider.dart';
@@ -10,6 +12,8 @@ enum InformationSortOrder {
 }
 
 class InformationFilter {
+  static const _setEquality = SetEquality();
+
   final String searchQuery;
   final Set<InformationType> types;
   final Set<ClaimStatus> claimStatuses;
@@ -41,6 +45,24 @@ class InformationFilter {
       sortOrder: sortOrder ?? this.sortOrder,
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other is InformationFilter &&
+            other.searchQuery == searchQuery &&
+            _setEquality.equals(other.types, types) &&
+            _setEquality.equals(other.claimStatuses, claimStatuses) &&
+            other.sortOrder == sortOrder);
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    searchQuery,
+    _setEquality.hash(types),
+    _setEquality.hash(claimStatuses),
+    sortOrder,
+  );
 }
 
 class InformationProvider with ChangeNotifier {
@@ -158,6 +180,8 @@ class InformationProvider with ChangeNotifier {
   }
 
   void updateFilter(InformationFilter filter) {
+    if (_filter == filter) return;
+
     _filter = filter;
     notifyListeners();
   }

@@ -33,13 +33,33 @@ class ClaimDistributionCard extends StatelessWidget {
           onEmpty: 'No claims yet',
           sections: [
             if (cnts.$1 > 0)
-              (label: 'Unreviewed', count: cnts.$1, color: Colors.red),
+              (
+                label: 'Unreviewed',
+                pluralLabel: 'Unreviewed',
+                count: cnts.$1,
+                color: Colors.red,
+              ),
             if (cnts.$2 > 0)
-              (label: 'Disputed', count: cnts.$2, color: Colors.orange),
+              (
+                label: 'Disputed',
+                pluralLabel: 'Disputed',
+                count: cnts.$2,
+                color: Colors.orange,
+              ),
             if (cnts.$3 > 0)
-              (label: 'Incorrect', count: cnts.$3, color: Colors.purple),
+              (
+                label: 'Incorrect',
+                pluralLabel: 'Incorrect',
+                count: cnts.$3,
+                color: Colors.purple,
+              ),
             if (cnts.$4 > 0)
-              (label: 'Verified', count: cnts.$4, color: Colors.green),
+              (
+                label: 'Verified',
+                pluralLabel: 'Verified',
+                count: cnts.$4,
+                color: Colors.green,
+              ),
           ],
         ),
       ],

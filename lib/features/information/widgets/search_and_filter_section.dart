@@ -42,6 +42,32 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
               disable: widget.disable,
               onChanged: _onSearchChanged,
               trailing: [
+                Selector<InformationProvider, bool>(
+                  selector: (_, p) =>
+                      p.filter.claimStatuses.isNotEmpty ||
+                      p.filter.sortOrder != InformationSortOrder.oldestFirst ||
+                      p.filter.types.isNotEmpty,
+                  builder: (ctx, shouldShow, _) {
+                    if (!shouldShow) {
+                      return const SizedBox.shrink();
+                    }
+
+                    return Tooltip(
+                      message: 'Clear filters',
+                      child: IconButton(
+                        onPressed: () {
+                          ctx.read<InformationProvider>().updateFilter(
+                            const InformationFilter(),
+                          );
+                        },
+                        icon: const Icon(
+                          Icons.filter_alt_off_outlined,
+                          color: Colors.red,
+                        ),
+                      ),
+                    );
+                  },
+                ),
                 IconButton(
                   onPressed: widget.disable ? null : _handleFilterOptions,
                   icon: const Icon(Icons.tune),
@@ -54,11 +80,16 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
           child: SizedBox(height: 8),
         ),
         SliverToBoxAdapter(
-          child: FilteringChips(
-            selector: (_, p) => p.filter.types,
-            allowSelectMultiple: false,
-            disable: (p) =>
-                p.filter.claimStatuses.isNotEmpty || p.filter.types.length > 1,
+          child: Selector<InformationProvider, bool>(
+            selector: (_, p) => p.informationList.isEmpty,
+            builder: (_, isEmpty, _) => FilteringChips(
+              selector: (_, p) => p.filter.types,
+              allowSelectMultiple: false,
+              disable: (p) =>
+                  isEmpty ||
+                  p.filter.claimStatuses.isNotEmpty ||
+                  p.filter.types.length > 1,
+            ),
           ),
         ),
       ],

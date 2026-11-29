@@ -9,6 +9,7 @@ class DistributionCard extends StatefulWidget {
       MaterialColor color,
       int count,
       String label,
+      String pluralLabel,
     })
   >
   sections;
@@ -28,6 +29,8 @@ class _DistributionCardState extends State<DistributionCard> {
   int? _selectedIdx;
   late int _totalCnt;
 
+  static const _chartGroup = Object();
+
   @override
   void initState() {
     super.initState();
@@ -40,10 +43,23 @@ class _DistributionCardState extends State<DistributionCard> {
   @override
   void didUpdateWidget(covariant DistributionCard oldWidget) {
     super.didUpdateWidget(oldWidget);
+
     _totalCnt = widget.sections.fold(
       0,
       (s, curr) => s + curr.count,
     );
+
+    if (_selectedIdx != null &&
+        (_selectedIdx! >= widget.sections.length ||
+            widget.sections[_selectedIdx!].count == 0)) {
+      _selectedIdx = null;
+    }
+  }
+
+  void _setSelectedIdx(int? newIdx) {
+    if (_selectedIdx != newIdx) {
+      setState(() => _selectedIdx = newIdx);
+    }
   }
 
   @override
@@ -90,88 +106,109 @@ class _DistributionCardState extends State<DistributionCard> {
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
-                      PieChart(
-                        PieChartData(
-                          sections: List.generate(
-                            widget.sections.length,
-                            (idx) {
-                              final item = widget.sections[idx];
-                              final isSelected = _selectedIdx == idx;
+                      TapRegion(
+                        groupId: _chartGroup,
+                        onTapOutside: (_) => _setSelectedIdx(null),
+                        child: PieChart(
+                          PieChartData(
+                            sections: List.generate(
+                              widget.sections.length,
+                              (idx) {
+                                final item = widget.sections[idx];
+                                final isSelected = _selectedIdx == idx;
 
-                              return PieChartSectionData(
-                                value: item.count.toDouble(),
-                                color: item.color,
-                                radius: isSelected
-                                    ? sectionRadius * 1.15
-                                    : sectionRadius,
-                                showTitle: false,
-                              );
-                            },
-                          ),
-                          centerSpaceRadius: centerRadius,
-                          sectionsSpace: 3,
-                          pieTouchData: PieTouchData(
-                            enabled: true,
-                            touchCallback: (event, response) {
-                              if (event is! FlTapDownEvent ||
-                                  response?.touchedSection == null) {
-                                return;
-                              }
+                                return PieChartSectionData(
+                                  value: item.count.toDouble(),
+                                  color: item.color,
+                                  radius: isSelected
+                                      ? sectionRadius * 1.15
+                                      : sectionRadius,
+                                  showTitle: false,
+                                );
+                              },
+                            ),
+                            centerSpaceRadius: centerRadius,
+                            sectionsSpace: 3,
+                            pieTouchData: PieTouchData(
+                              enabled: true,
+                              touchCallback: (event, response) {
+                                if (event is! FlTapDownEvent ||
+                                    response?.touchedSection == null) {
+                                  return;
+                                }
 
-                              final idx =
-                                  response!.touchedSection!.touchedSectionIndex;
+                                final idx = response!
+                                    .touchedSection!
+                                    .touchedSectionIndex;
 
-                              setState(() {
-                                _selectedIdx = idx < 0 || idx == _selectedIdx
-                                    ? null
-                                    : idx;
-                              });
-                            },
+                                setState(() {
+                                  _selectedIdx = idx < 0 || idx == _selectedIdx
+                                      ? null
+                                      : idx;
+                                });
+                              },
+                            ),
                           ),
                         ),
                       ),
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            _selectedIdx != null
-                                ? widget.sections[_selectedIdx!].count
-                                      .toString()
-                                : _totalCnt.toString(),
-                            style: TextStyle(
-                              fontSize: chartSize * 0.12,
-                              fontWeight: FontWeight.bold,
-                            ),
+                      TapRegion(
+                        groupId: _chartGroup,
+                        child: GestureDetector(
+                          onTap: () => _setSelectedIdx(null),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _selectedIdx != null
+                                    ? widget.sections[_selectedIdx!].count
+                                          .toString()
+                                    : _totalCnt.toString(),
+                                style: TextStyle(
+                                  fontSize: chartSize * 0.12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                _selectedIdx != null
+                                    ? widget.sections[_selectedIdx!].count > 1
+                                          ? widget
+                                                .sections[_selectedIdx!]
+                                                .pluralLabel
+                                          : widget.sections[_selectedIdx!].label
+                                    : 'Total',
+                                style: Theme.of(
+                                  context,
+                                ).textTheme.bodySmall,
+                              ),
+                            ],
                           ),
-                          Text(
-                            _selectedIdx != null
-                                ? widget.sections[_selectedIdx!].label
-                                : 'Total',
-                            style: Theme.of(
-                              context,
-                            ).textTheme.bodySmall,
-                          ),
-                        ],
+                        ),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (int i = 0; i < widget.sections.length; i++) ...[
-                        if (i != 0) const SizedBox(height: 6),
-                        LegendItem(
-                          label: widget.sections[i].label,
-                          color: widget.sections[i].color,
-                          count: widget.sections[i].count,
-                          selected: _selectedIdx == i,
-                        ),
+                  child: TapRegion(
+                    groupId: _chartGroup,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (int i = 0; i < widget.sections.length; i++) ...[
+                          if (i != 0) const SizedBox(height: 8),
+                          LegendItem(
+                            label: widget.sections[i].label,
+                            color: widget.sections[i].color,
+                            count: widget.sections[i].count,
+                            selected: _selectedIdx == i,
+                            onTap: () => _setSelectedIdx(
+                              _selectedIdx == i ? null : i,
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ],
