@@ -182,6 +182,7 @@ class FilterOptionSheetWidget extends StatelessWidget {
           headingText: 'Information types',
           selector: (_, p) => p.filter.types,
         ),
+        const SizedBox(height: 12),
         Selector<InformationProvider, bool>(
           selector: (_, p) =>
               p.filter.types.isNotEmpty &&
