@@ -80,11 +80,16 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
           child: SizedBox(height: 8),
         ),
         SliverToBoxAdapter(
-          child: FilteringChips(
-            selector: (_, p) => p.filter.types,
-            allowSelectMultiple: false,
-            disable: (p) =>
-                p.filter.claimStatuses.isNotEmpty || p.filter.types.length > 1,
+          child: Selector<InformationProvider, bool>(
+            selector: (_, p) => p.informationList.isEmpty,
+            builder: (_, isEmpty, _) => FilteringChips(
+              selector: (_, p) => p.filter.types,
+              allowSelectMultiple: false,
+              disable: (p) =>
+                  isEmpty ||
+                  p.filter.claimStatuses.isNotEmpty ||
+                  p.filter.types.length > 1,
+            ),
           ),
         ),
       ],
