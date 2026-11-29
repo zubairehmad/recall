@@ -19,13 +19,21 @@ class FilteringChips<T> extends StatelessWidget {
 
   void _updateFilter(InformationProvider p, Set<T> newSelected) {
     if (T == ClaimStatus) {
-      p.updateFilter(
-        p.filter.copyWith(claimStatuses: newSelected as Set<ClaimStatus>),
-      );
+      if (newSelected.length == ClaimStatus.values.length) {
+        p.updateFilter(p.filter.copyWith(claimStatuses: {}));
+      } else {
+        p.updateFilter(
+          p.filter.copyWith(claimStatuses: newSelected as Set<ClaimStatus>),
+        );
+      }
     } else if (T == InformationType) {
-      p.updateFilter(
-        p.filter.copyWith(types: newSelected as Set<InformationType>),
-      );
+      if (newSelected.length == InformationType.values.length) {
+        p.updateFilter(p.filter.copyWith(types: {}));
+      } else {
+        p.updateFilter(
+          p.filter.copyWith(types: newSelected as Set<InformationType>),
+        );
+      }
     }
   }
 
