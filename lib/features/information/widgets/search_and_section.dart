@@ -257,7 +257,7 @@ class FilterOptionSheetWidget extends StatelessWidget {
           'Information types',
           style: textStyle,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Selector<InformationProvider, Set<InformationType>>(
           selector: (_, p) => p.filter.types,
           builder: (c, types, p) {
@@ -277,7 +277,7 @@ class FilterOptionSheetWidget extends StatelessWidget {
                     for (int i = 0; i < 4; ++i) ...[
                       _TypeFilterChip(
                         label: Text(
-                          '${InformationType.values[i].name[0].toUpperCase()}${InformationType.values[i].name.substring(1)}s',
+                          '${InformationType.values[i].displayName}s',
                         ),
                         selected: types.contains(InformationType.values[i]),
                         onSelected: () =>
@@ -318,7 +318,7 @@ class _ClaimStatusFilterSection extends StatelessWidget {
           'Claim statuses',
           style: headingStyle,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Selector<InformationProvider, Set<ClaimStatus>>(
           selector: (_, p) => p.filter.claimStatuses,
           builder: (ctx, statuses, _) {
@@ -334,9 +334,7 @@ class _ClaimStatusFilterSection extends StatelessWidget {
                 ),
                 for (int i = 0; i < 4; ++i) ...[
                   _TypeFilterChip(
-                    label: Text(
-                      '${ClaimStatus.values[i].name[0].toUpperCase()}${ClaimStatus.values[i].name.substring(1)}',
-                    ),
+                    label: Text(ClaimStatus.values[i].displayName),
                     selected: statuses.contains(ClaimStatus.values[i]),
                     onSelected: () => _selectStatus(p, ClaimStatus.values[i]),
                     onUnselected: () =>
