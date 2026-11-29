@@ -8,14 +8,18 @@ import 'features/information/providers/information_provider.dart';
 import 'features/statistics/providers/information_stats_provider.dart';
 import 'features/information/screens/information_form_screen.dart';
 import 'features/information/screens/information_detail_screen.dart';
+import 'features/navigation/providers/main_navigation_provider.dart';
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => InformationStatsProvider(),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => InformationStatsProvider()),
+        ChangeNotifierProvider(create: (_) => MainNavigationProvider()),
+      ],
       child: ChangeNotifierProvider(
         create: (ctx) =>
             InformationProvider(ctx.read<InformationStatsProvider>()),

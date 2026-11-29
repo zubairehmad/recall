@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../home/screens/home_screen.dart';
 import '../../information/screens/information_list_screen.dart';
 import '../../statistics/screens/statistics_screen.dart';
 import '../../backup/screens/backup_screen.dart';
+import '../providers/main_navigation_provider.dart';
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -21,36 +23,36 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   ];
 
   final _controller = PageController();
-  int _selectedIdx = 0;
+  late MainNavigationProvider _navigation;
 
-  void _onDestinationSelected(int index) {
-    _controller.jumpToPage(
-      index,
-    );
-  }
-
-  void _onPageChanged(int index) {
-    setState(() {
-      _selectedIdx = index;
-    });
+  @override
+  void initState() {
+    super.initState();
+    _navigation = context.read<MainNavigationProvider>();
+    _navigation.addListener(_onNavigationChanged);
   }
 
   @override
   void dispose() {
+    _navigation.removeListener(_onNavigationChanged);
     _controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final selectedIdx = context.select<MainNavigationProvider, int>(
+      (p) => p.selectedTab.index,
+    );
+
     return Scaffold(
       body: PageView(
         controller: _controller,
-        onPageChanged: _onPageChanged,
+        onPageChanged: _onDestinationSelected,
         children: _screens,
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIdx,
+        selectedIndex: selectedIdx,
         onDestinationSelected: _onDestinationSelected,
         labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
         overlayColor: WidgetStateColor.transparent,
@@ -91,5 +93,27 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         ],
       ),
     );
+  }
+
+  void _onNavigationChanged() {
+    final index = _navigation.selectedTab.index;
+    if (!_controller.hasClients) return;
+
+    final currentPage = _controller.page;
+    if (currentPage == null || currentPage.round() == index) return;
+
+    if ((currentPage.round() - index).abs() == 1) {
+      _controller.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeInOut,
+      );
+    } else {
+      _controller.jumpToPage(index);
+    }
+  }
+
+  void _onDestinationSelected(int index) {
+    _navigation.navigateTo(MainTab.values[index]);
   }
 }
