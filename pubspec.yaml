@@ -41,6 +41,7 @@ dependencies:
   sqflite_common_ffi: ^2.4.7
   path_provider: ^2.1.6
   google_sign_in: ^7.2.0
+  flutter_dotenv: ^6.0.2
 
 dev_dependencies:
   flutter_test:
@@ -65,7 +66,8 @@ flutter:
   uses-material-design: true
 
   # To add assets to your application, add an assets section, like this:
-  # assets:
+  assets:
+    - .env
   #   - images/a_dot_burr.jpeg
   #   - images/a_dot_ham.jpeg
 
