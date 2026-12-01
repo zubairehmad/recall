@@ -2,10 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/config/app_assets.dart';
+import '../../../core/widgets/confirmation_dialog.dart';
 import '../providers/auth_provider.dart';
 
 class AuthCard extends StatelessWidget {
   const AuthCard({super.key});
+
+  Future<void> _handleSignOut(BuildContext context, AuthProvider auth) async {
+    final ok = await showConfirmationDialog(
+      context: context,
+      title: 'Sign out?',
+      bodyText: 'Are you sure you want to sign out of your account?',
+    );
+
+    if (ok) {
+      await auth.signOut();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +78,7 @@ class AuthCard extends StatelessWidget {
                     )
                   else if (auth.isLoggedIn)
                     OutlinedButton.icon(
-                      onPressed: () => auth.signOut(),
+                      onPressed: () => _handleSignOut(context, auth),
                       icon: const Icon(Icons.logout),
                       label: const Text('Sign out'),
                     )

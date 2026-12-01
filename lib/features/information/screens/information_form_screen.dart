@@ -4,8 +4,8 @@ import 'package:uuid/uuid.dart';
 
 import '../models/information.dart';
 import '../providers/information_provider.dart';
-import '../widgets/confirmation_dialog.dart';
 import '../../../core/widgets/custom_sliver_app_bar.dart';
+import '../../../core/widgets/confirmation_dialog.dart';
 
 class InformationFormScreen extends StatefulWidget {
   static const routeName = '/add-info-screen';

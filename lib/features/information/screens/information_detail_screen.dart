@@ -4,9 +4,9 @@ import 'package:provider/provider.dart';
 import 'information_form_screen.dart';
 import '../models/information.dart';
 import '../providers/information_provider.dart';
-import '../widgets/confirmation_dialog.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../core/widgets/custom_sliver_app_bar.dart';
+import '../../../core/widgets/confirmation_dialog.dart';
 
 class InformationDetailScreen extends StatefulWidget {
   static const routeName = '/info-details';
