@@ -21,7 +21,10 @@ class AuthProvider with ChangeNotifier {
   bool get isLoggedIn => _user != null;
   GoogleSignInAccount? get user => _user;
   AuthErrorCode? get errorCode => _errorCode;
-  bool get isAttemptingSignIn => _isLoading;
+
+  /// Whenever a sign-in or sign-out is attempted this flag is set to represent it. Its preffered
+  /// over using custom state.
+  bool get isLoading => _isLoading;
 
   late final StreamSubscription<GoogleSignInAuthenticationEvent>
   _authSubscription;
@@ -97,6 +100,17 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
+  /// Attempts to login the user.
+  ///
+  /// In case of success, it returns without any error code.
+  ///
+  /// Following are the possible error codes:
+  /// - `AuthErrorCode.cancelled`: When user explicitly cancels the sign-in process.
+  /// - `AuthErrorCode.interupted`: When some thing interupts the sign-in process, but its not
+  ///                             the user itself.
+  /// - `AuthErrorCode.configuration`: When there is some client configuration problem.
+  /// - `AuthErrorCode.network`: When internet is bad.
+  /// - `AuthErrorCode.unknown`: When an unexpected error occurs.
   Future<AuthErrorCode?> signIn() async {
     if (_isLoading) return null;
 
@@ -116,6 +130,13 @@ class AuthProvider with ChangeNotifier {
     return _errorCode;
   }
 
+  /// Attempts to sign out the logged-in user.
+  ///
+  /// In case no user is logged-in, it returns without any error code.
+  ///
+  /// Expected error codes are only two:
+  /// - `AuthErrorCode.configuration`: When there is some problem related to configuration.
+  /// - `AuthErrorCode.unknown`: When an unknown error occurs.
   Future<AuthErrorCode?> signOut() async {
     if (_user == null) {
       return null;
