@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../widgets/auth_card.dart';
+import '../widgets/backup_card.dart';
 import '../../../core/widgets/custom_sliver_app_bar.dart';
 
 class BackupScreen extends StatelessWidget {
@@ -19,10 +20,14 @@ class BackupScreen extends StatelessWidget {
           SliverToBoxAdapter(
             child: SizedBox(height: 12),
           ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.all(12),
-              child: AuthCard(),
+          SliverPadding(
+            padding: EdgeInsets.all(12),
+            sliver: SliverMainAxisGroup(
+              slivers: [
+                SliverToBoxAdapter(child: AuthCard()),
+                SliverToBoxAdapter(child: SizedBox(height: 24)),
+                SliverToBoxAdapter(child: BackupCard()),
+              ],
             ),
           ),
         ],
