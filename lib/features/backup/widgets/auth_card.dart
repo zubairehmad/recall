@@ -20,6 +20,32 @@ class AuthCard extends StatelessWidget {
     }
   }
 
+  Future<void> _handleSignIn(BuildContext context, AuthProvider auth) async {
+    final code = await auth.signIn();
+
+    late String errorText;
+
+    switch (code) {
+      case AuthErrorCode.cancelled:
+        errorText = 'Sign-in cancelled.';
+        break;
+      case AuthErrorCode.network:
+        errorText = 'Please check your internet connection.';
+        break;
+      case AuthErrorCode.interrupted:
+        errorText = 'Sign-in process interupted.';
+        break;
+      default:
+        errorText = 'An unexpected error occured.';
+    }
+
+    if (code != null && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(errorText)),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -84,7 +110,7 @@ class AuthCard extends StatelessWidget {
                     )
                   else
                     OutlinedButton.icon(
-                      onPressed: () => auth.signIn(),
+                      onPressed: () => _handleSignIn(context, auth),
                       label: const Text('Sign in with Google'),
                       icon: Image.asset(
                         AppAssets.googleGImg,

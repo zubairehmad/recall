@@ -117,6 +117,10 @@ class AuthProvider with ChangeNotifier {
   }
 
   Future<AuthErrorCode?> signOut() async {
+    if (_user == null) {
+      return null;
+    }
+
     _errorCode = null;
     _isLoading = true;
     notifyListeners();
