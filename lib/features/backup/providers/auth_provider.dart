@@ -52,7 +52,7 @@ class AuthProvider with ChangeNotifier {
         case GoogleSignInExceptionCode.clientConfigurationError:
         case GoogleSignInExceptionCode.providerConfigurationError:
           _debugLog(
-            'A GoogleSignInExceptionrelated to misconfiguration caught, description: ${e.description}',
+            'A GoogleSignInException related to misconfiguration caught, description: ${e.description}',
           );
           return AuthErrorCode.configuration;
         default:
