@@ -51,7 +51,7 @@ class AuthCard extends StatelessWidget {
     final theme = Theme.of(context);
     final auth = context.watch<AuthProvider>();
     final user = auth.user;
-    final isLoading = auth.isAttemptingSignIn;
+    final isLoading = auth.isLoading;
 
     return Card(
       child: Padding(

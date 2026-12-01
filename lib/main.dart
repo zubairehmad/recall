@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -24,10 +22,7 @@ void main() async {
   await dotenv.load();
 
   await DatabaseService.init();
-
-  if (!Platform.isLinux) {
-    await GoogleSignInService.initialize(GoogleConfig.serverClientId);
-  }
+  await GoogleSignInService.initialize(GoogleConfig.serverClientId);
 
   runApp(const MyApp());
 }
