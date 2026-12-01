@@ -118,11 +118,16 @@ class AuthProvider with ChangeNotifier {
 
   Future<AuthErrorCode?> signOut() async {
     _errorCode = null;
+    _isLoading = true;
+    notifyListeners();
 
     try {
       await GoogleSignInService.signOut();
     } catch (e) {
       _errorCode = _translateException(e);
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
 
     return _errorCode;
