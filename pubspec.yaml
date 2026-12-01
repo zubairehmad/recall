@@ -44,6 +44,7 @@ dependencies:
   flutter_dotenv: ^6.0.2
   googleapis: ^17.0.0
   extension_google_sign_in_as_googleapis_auth: ^3.0.0
+  googleapis_auth: ^2.3.7
 
 dev_dependencies:
   flutter_test:
