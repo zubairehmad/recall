@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/auth_card.dart';
 import '../../../core/widgets/custom_sliver_app_bar.dart';
 
 class BackupScreen extends StatelessWidget {
@@ -7,34 +8,21 @@ class BackupScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return const Scaffold(
       body: CustomScrollView(
         slivers: [
-          const SliverToBoxAdapter(child: SizedBox(height: 12)),
-          const CustomSliverAppBar(
+          SliverToBoxAdapter(child: SizedBox(height: 12)),
+          CustomSliverAppBar(
             title: 'Backup',
             subtitle: 'Keep your knowledge in sync across devices.',
           ),
-
-          SliverPadding(
-            padding: const EdgeInsets.all(12),
-            sliver: SliverMainAxisGroup(
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        children: [
-                          CircleAvatar(
-                            maxRadius: 35,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+          SliverToBoxAdapter(
+            child: SizedBox(height: 12),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.all(12),
+              child: AuthCard(),
             ),
           ),
         ],

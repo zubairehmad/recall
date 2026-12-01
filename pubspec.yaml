@@ -69,6 +69,8 @@ flutter:
   assets:
     - .env
     - assets/imgs/profile_img.png
+    - assets/imgs/google_g.png
+
   #   - images/a_dot_ham.jpeg
 
   # An image asset can refer to one or more resolution-specific "variants", see
