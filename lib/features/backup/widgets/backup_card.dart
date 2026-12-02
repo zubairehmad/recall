@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/backup_provider.dart';
 import '../providers/auth_provider.dart';
 import '../../../core/utils/app_scaffold_messenger.dart';
+import '../../../core/widgets/confirmation_dialog.dart';
 
 class BackupCard extends StatelessWidget {
   const BackupCard({super.key});
@@ -12,6 +13,15 @@ class BackupCard extends StatelessWidget {
     BuildContext context,
     BackupProvider backup,
   ) async {
+    final proceed = await showConfirmationDialog(
+      context: context,
+      title: 'Create new backup?',
+      bodyText:
+          'Do you want to create a new backup? This will overwrite any previous backup data.',
+    );
+
+    if (!proceed) return;
+
     final retCode = await backup.uploadBackup();
 
     late String msg;
