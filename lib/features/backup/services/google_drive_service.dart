@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:extension_google_sign_in_as_googleapis_auth/extension_google_sign_in_as_googleapis_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:googleapis/drive/v3.dart' as drive;
-import 'package:googleapis_auth/googleapis_auth.dart' as auth show AuthClient;
+import 'package:googleapis_auth/googleapis_auth.dart' as auth;
 
 class GoogleDriveService {
   const GoogleDriveService._();
@@ -86,65 +86,99 @@ class GoogleDriveService {
     _currUser = null;
   }
 
-  static Future<DateTime?> lastBackupCreatedDate() async {
-    if (!isAuthorized) {
-      throw StateError(
-        'User must be authorized before attempting to get last backup created date.',
-      );
-    }
+  static Future<void> _handleInvalidatedToken() async {
+    if (_authClient == null || _currUser == null) return;
 
-    final res = await _driveApi!.files.list(
-      spaces: 'appDataFolder',
-      q: "name = '$_backupFileName' and trashed = false",
-      pageSize: 1,
-      $fields: 'files(id,modifiedTime)',
+    final accessToken = _authClient!.credentials.accessToken.data;
+    await _currUser!.authorizationClient.clearAuthorizationToken(
+      accessToken: accessToken,
     );
 
-    return res.files?.first.modifiedTime?.toLocal();
+    _authClient?.close();
+    _authClient = null;
+    _driveApi = null;
   }
 
-  static Future<String> uploadBackup(File backupFile) async {
-    if (!isAuthorized) {
-      throw StateError(
-        'User must be authorized before attempting to create backup.',
-      );
+  static Future<T> _handleDriveErrors<T>(
+    Future<T> Function() request,
+  ) async {
+    try {
+      return await request();
+    } on auth.AccessDeniedException {
+      await _handleInvalidatedToken();
+      throw AuthorizationExpiredException();
     }
+  }
 
-    final driveApi = _driveApi!;
+  static Future<DateTime?> lastBackupCreatedDate() => _handleDriveErrors(
+    () async {
+      if (!isAuthorized) {
+        throw StateError(
+          'User must be authorized before attempting to get last backup created date.',
+        );
+      }
 
-    final res = await driveApi.files.list(
-      spaces: 'appDataFolder',
-      q: "name = '$_backupFileName' and trashed = false",
-      pageSize: 1,
-      $fields: 'files(id,name)',
-    );
+      final res = await _driveApi!.files.list(
+        spaces: 'appDataFolder',
+        q: "name = '$_backupFileName' and trashed = false",
+        pageSize: 1,
+        $fields: 'files(id,modifiedTime)',
+      );
 
-    final media = drive.Media(
-      backupFile.openRead(),
-      await backupFile.length(),
-    );
+      return res.files?.firstOrNull?.modifiedTime?.toLocal();
+    },
+  );
 
-    final files = res.files;
+  static Future<String> uploadBackup(File backupFile) => _handleDriveErrors(
+    () async {
+      if (!isAuthorized) {
+        throw StateError(
+          'User must be authorized before attempting to create backup.',
+        );
+      }
 
-    if (files != null && files.isNotEmpty) {
-      final fileId = files.first.id!;
+      final driveApi = _driveApi!;
 
-      final updatedFile = await driveApi.files.update(
-        drive.File(),
-        fileId,
+      final res = await driveApi.files.list(
+        spaces: 'appDataFolder',
+        q: "name = '$_backupFileName' and trashed = false",
+        pageSize: 1,
+        $fields: 'files(id,name)',
+      );
+
+      final media = drive.Media(
+        backupFile.openRead(),
+        await backupFile.length(),
+      );
+
+      final files = res.files;
+
+      if (files != null && files.isNotEmpty) {
+        final fileId = files.first.id!;
+
+        final updatedFile = await driveApi.files.update(
+          drive.File(),
+          fileId,
+          uploadMedia: media,
+        );
+
+        return updatedFile.id!;
+      }
+
+      final newFile = await driveApi.files.create(
+        drive.File()
+          ..name = _backupFileName
+          ..parents = ['appDataFolder'],
         uploadMedia: media,
       );
 
-      return updatedFile.id!;
-    }
+      return newFile.id!;
+    },
+  );
+}
 
-    final newFile = await driveApi.files.create(
-      drive.File()
-        ..name = _backupFileName
-        ..parents = ['appDataFolder'],
-      uploadMedia: media,
-    );
-
-    return newFile.id!;
-  }
+/// This is thrown when a drive operation fails because of authorization
+/// token being expired.
+class AuthorizationExpiredException implements Exception {
+  const AuthorizationExpiredException();
 }

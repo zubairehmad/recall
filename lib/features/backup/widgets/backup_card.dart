@@ -35,6 +35,10 @@ class BackupCard extends StatelessWidget {
       case 'not-authorized':
         msg = 'Google drive permissions are required to create the backup.';
         break;
+      case 'authorization-expired':
+        msg =
+            "Token's expired. You will have to authorize the app again to access Google Drive.";
+        break;
       case 'network-error':
         msg = 'Failed to create backup. Please check your internet connection.';
         break;
@@ -56,6 +60,10 @@ class BackupCard extends StatelessWidget {
     switch (retCode) {
       case 'not-authorized':
         msg = 'Google drive permissions are required to create the backup.';
+        break;
+      case 'authorization-expired':
+        msg =
+            "Token's expired. You will have to authorize the app again to access Google Drive.";
         break;
       case 'network-error':
         msg = 'Please check your internet connection.';

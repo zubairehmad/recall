@@ -58,6 +58,7 @@ class BackupProvider with ChangeNotifier {
   ///
   /// Following error codes can be returned:
   /// - **not-authorized**: When the app has no permission to access user's google drive.
+  /// - **authorization-expired**: When the current authorization tokens are expired/invalidated.
   /// - **network-error**: When there is an internet/connectivity issue.
   /// - **unknown-error**: When an unexpected error occurs.
   Future<String?> loadLastBackupCreatedDate() async {
@@ -66,6 +67,8 @@ class BackupProvider with ChangeNotifier {
     if (!GoogleDriveService.isAuthorized) {
       return 'not-authorized';
     }
+
+    final prevValue = _lastCreatedDate;
 
     _isLoadingLastCreatedDate = true;
     _lastCreatedDate = null;
@@ -81,9 +84,15 @@ class BackupProvider with ChangeNotifier {
       return 'network-error';
     } on http.ClientException {
       return 'network-error';
+    } on TlsException {
+      return 'network-error';
+    } on AuthorizationExpiredException {
+      _lastCreatedDate = _lastCreatedDate ?? 'Permisssion not granted.';
+      return 'authorization-expired';
     } catch (e) {
       debugPrint('Failed to load last backup created date: ${e.toString()}');
     } finally {
+      _lastCreatedDate = _lastCreatedDate ?? prevValue;
       _isLoadingLastCreatedDate = false;
       notifyListeners();
     }
@@ -98,6 +107,7 @@ class BackupProvider with ChangeNotifier {
   ///
   /// In case of failure, following error codes can be returned:
   /// - **not-authorized**: When the app has no permission to access user's google drive.
+  /// - **authorization-expired**: When the current authorization tokens are expired/invalidated.
   /// - **network-error**: When there is an internet/connectivity issue.
   /// - **unknown-error**: When an unexpected error occurs.
   Future<String?> uploadBackup() async {
@@ -119,6 +129,11 @@ class BackupProvider with ChangeNotifier {
       return 'network-error';
     } on http.ClientException {
       return 'network-error';
+    } on TlsException {
+      return 'network-error';
+    } on AuthorizationExpiredException {
+      _lastCreatedDate = _lastCreatedDate ?? 'Permisssion not granted.';
+      return 'authorization-expired';
     } catch (e) {
       debugPrint('Failed to created backup: ${e.toString()}');
     } finally {
