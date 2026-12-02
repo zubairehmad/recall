@@ -5,17 +5,19 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import '../services/google_drive_service.dart';
 import '../../information/services/database_service.dart';
+import '../../../core/utils/date_formatter.dart';
 
 class BackupProvider with ChangeNotifier {
-  DateTime? _lastCreatedDate;
+  String? _lastCreatedDate;
   bool _isLoadingLastCreatedDate = false;
   bool _isUploading = false;
 
   GoogleSignInAccount? _user;
 
-  DateTime? get lastCreatedDate => _lastCreatedDate;
+  String get lastCreatedDate => _lastCreatedDate ?? 'Not loaded yet.';
   bool get isLoadingLastCreatedDate => _isLoadingLastCreatedDate;
   bool get isUploadingBackup => _isUploading;
+  bool get allowReloadLastCreatedDate => GoogleDriveService.isAuthorized;
 
   void updateAuthUser(GoogleSignInAccount? newUser) {
     if (_user?.id == newUser?.id) return;
@@ -33,33 +35,56 @@ class BackupProvider with ChangeNotifier {
   }
 
   Future<void> _handleUserChange(GoogleSignInAccount newUser) async {
+    final isAuthorized = await GoogleDriveService.initWithAccount(newUser);
+
+    if (isAuthorized) {
+      await loadLastBackupCreatedDate();
+    } else {
+      _lastCreatedDate = 'Permisssion not granted.';
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadLastBackupCreatedDate() async {
+    if (_isLoadingLastCreatedDate) return;
+
     _isLoadingLastCreatedDate = true;
+    _lastCreatedDate = null;
     notifyListeners();
 
     try {
-      await GoogleDriveService.initWithAccount(newUser);
-      _lastCreatedDate = await GoogleDriveService.lastBackupCreatedDate();
+      final date = await GoogleDriveService.lastBackupCreatedDate();
+      _lastCreatedDate = date == null
+          ? 'Never'
+          : DateFormatter.formatDate(date);
     } finally {
       _isLoadingLastCreatedDate = false;
       notifyListeners();
     }
   }
 
-  Future<void> uploadBackup() async {
+  Future<bool> uploadBackup() async {
+    if (_isUploading) return false;
+
     _isUploading = true;
     notifyListeners();
 
     try {
+      final isAuthorized = await GoogleDriveService.ensureAuthorized();
+      if (!isAuthorized) return false;
+
       final path = await DatabaseService.dbPath;
       await GoogleDriveService.uploadBackup(File(path));
-      _lastCreatedDate = DateTime.now();
+      _lastCreatedDate = DateFormatter.formatDate(DateTime.now());
+
+      return true;
     } catch (e) {
-      debugPrint(
-        'Unexpected exception caught while creating backup: ${e.toString()}',
-      );
+      debugPrint('Failed to created backup: ${e.toString()}');
     } finally {
       _isUploading = false;
       notifyListeners();
     }
+
+    return false;
   }
 }

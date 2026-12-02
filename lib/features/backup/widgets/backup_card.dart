@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/utils/date_formatter.dart';
 import '../providers/backup_provider.dart';
 import '../providers/auth_provider.dart';
 
@@ -17,7 +16,7 @@ class BackupCard extends StatelessWidget {
     final isLoggedIn = context.select<AuthProvider, bool>((p) => p.isLoggedIn);
     final lastBackupTxt = backup.isLoadingLastCreatedDate
         ? 'Loading...'
-        : _formatDateTime(backup.lastCreatedDate);
+        : backup.lastCreatedDate;
 
     return Card(
       child: Padding(
@@ -42,12 +41,29 @@ class BackupCard extends StatelessWidget {
                 children: [
                   const Icon(Icons.cloud_outlined),
                   const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Last backup: $lastBackupTxt',
-                      style: textTheme.bodySmall,
-                    ),
+                  Text(
+                    'Last backup: $lastBackupTxt',
+                    style: textTheme.bodySmall,
                   ),
+                  if (backup.allowReloadLastCreatedDate)
+                    SizedBox.square(
+                      dimension: 20,
+                      child: IconButton(
+                        onPressed: backup.isLoadingLastCreatedDate
+                            ? null
+                            : () => backup.loadLastBackupCreatedDate(),
+                        visualDensity: VisualDensity(
+                          horizontal: VisualDensity.minimumDensity,
+                          vertical: VisualDensity.minimumDensity,
+                        ),
+                        icon: backup.isLoadingLastCreatedDate
+                            ? const SizedBox.shrink()
+                            : const Icon(
+                                Icons.refresh_outlined,
+                                size: 18,
+                              ),
+                      ),
+                    ),
                 ],
               ),
               const SizedBox(height: 16),
@@ -86,10 +102,5 @@ class BackupCard extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _formatDateTime(DateTime? time) {
-    if (time == null) return 'Never';
-    return DateFormatter.formatDate(time);
   }
 }

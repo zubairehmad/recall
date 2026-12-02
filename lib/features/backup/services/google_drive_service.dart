@@ -47,7 +47,7 @@ class GoogleDriveService {
 
   /// Ensures that the app is authoized to use the google drive API. If user hasn't
   /// granted any permissions then it asks for granting the permissions.
-  /// 
+  ///
   /// Returns whether the app is authorized to use google drive or not.
   static Future<bool> ensureAuthorized() async {
     if (isAuthorized) return true;
@@ -63,8 +63,11 @@ class GoogleDriveService {
 
       return true;
     } on GoogleSignInException catch (e) {
+      final description = e.description?.toLowerCase();
+
       if (e.code == GoogleSignInExceptionCode.canceled ||
-          e.code == GoogleSignInExceptionCode.interrupted) {
+          e.code == GoogleSignInExceptionCode.interrupted ||
+          (description?.contains('cancelled by user') ?? false)) {
         return false;
       }
 
@@ -73,7 +76,7 @@ class GoogleDriveService {
   }
 
   /// Disposes the current google drive connection (if any).
-  /// 
+  ///
   /// It can be safely called multiple times.
   static void dispose() {
     _authClient?.close();
