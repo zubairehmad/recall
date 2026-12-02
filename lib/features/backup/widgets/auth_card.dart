@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/config/app_assets.dart';
+import '../../../core/utils/app_scaffold_messenger.dart';
 import '../../../core/widgets/confirmation_dialog.dart';
 import '../providers/auth_provider.dart';
+import '../providers/backup_provider.dart';
 
 class AuthCard extends StatelessWidget {
   const AuthCard({super.key});
@@ -39,10 +41,8 @@ class AuthCard extends StatelessWidget {
         errorText = 'An unexpected error occured.';
     }
 
-    if (code != null && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(errorText)),
-      );
+    if (code != null) {
+      AppScaffoldMessenger.showMessage(errorText);
     }
   }
 
@@ -52,6 +52,9 @@ class AuthCard extends StatelessWidget {
     final auth = context.watch<AuthProvider>();
     final user = auth.user;
     final isLoading = auth.isLoading;
+    final isUploadingBackup = context.select<BackupProvider, bool>(
+      (b) => b.isUploadingBackup,
+    );
 
     return Card(
       child: Padding(
@@ -61,6 +64,7 @@ class AuthCard extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 35,
+              backgroundColor: Colors.transparent,
               child: ClipOval(
                 child: user?.photoUrl != null
                     ? FadeInImage.assetNetwork(
@@ -104,7 +108,9 @@ class AuthCard extends StatelessWidget {
                     )
                   else if (auth.isLoggedIn)
                     OutlinedButton.icon(
-                      onPressed: () => _handleSignOut(context, auth),
+                      onPressed: isUploadingBackup
+                          ? null
+                          : () => _handleSignOut(context, auth),
                       icon: const Icon(Icons.logout),
                       label: const Text('Sign out'),
                     )

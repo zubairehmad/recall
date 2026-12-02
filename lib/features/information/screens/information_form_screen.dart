@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 
 import '../models/information.dart';
 import '../providers/information_provider.dart';
+import '../../../core/utils/app_scaffold_messenger.dart';
 import '../../../core/widgets/custom_sliver_app_bar.dart';
 import '../../../core/widgets/confirmation_dialog.dart';
 
@@ -118,13 +119,7 @@ class _InformationFormScreenState extends State<InformationFormScreen> {
         );
 
         if (await infoProvider.updateInformation(upd) && mounted) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              const SnackBar(
-                content: Text('Saved changes successfully!'),
-              ),
-            );
+          AppScaffoldMessenger.showMessage('Saved changes successfully!');
         }
       } else {
         final newInfo = Information(
@@ -140,15 +135,9 @@ class _InformationFormScreenState extends State<InformationFormScreen> {
         );
 
         if (await infoProvider.addInformation(newInfo) && mounted) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(
-                content: Text(
-                  '${_selectedType.displayName} added successfully!',
-                ),
-              ),
-            );
+          AppScaffoldMessenger.showMessage(
+            '${_selectedType.displayName} added successfully!',
+          );
         }
       }
 
