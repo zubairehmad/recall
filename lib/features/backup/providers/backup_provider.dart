@@ -12,6 +12,7 @@ import '../../../core/utils/date_formatter.dart';
 class BackupProvider with ChangeNotifier {
   String? _lastCreatedDate;
   bool _isLoadingLastCreatedDate = false;
+  bool _isAuthorizationInProcess = false;
   bool _isUploading = false;
 
   GoogleSignInAccount? _user;
@@ -19,7 +20,13 @@ class BackupProvider with ChangeNotifier {
   String get lastCreatedDate => _lastCreatedDate ?? 'Not loaded yet.';
   bool get isLoadingLastCreatedDate => _isLoadingLastCreatedDate;
   bool get isUploadingBackup => _isUploading;
-  bool get allowReloadLastCreatedDate => GoogleDriveService.isAuthorized;
+  bool get allowReloadLastCreatedDate =>
+      !_isLoadingLastCreatedDate && GoogleDriveService.isAuthorized;
+  bool get isAuthorized => GoogleDriveService.isAuthorized;
+
+  /// This only tracks the authorization process that is explicitly called by
+  /// using the [ensureAuthorized] method of this provider class.
+  bool get isAuthorizationInProcess => _isAuthorizationInProcess;
 
   /// This doesn't ensure that the backup always exist. If the last backup created date
   /// isn't loaded yet, then it will say that no backup exists.
@@ -142,5 +149,52 @@ class BackupProvider with ChangeNotifier {
     }
 
     return 'unknown-error';
+  }
+
+  /// Ensures that app is authorized to access user's google drive.
+  ///
+  /// Returns `null` on success. If an authorization attempt is already in progress,
+  /// it returns `null` as well.
+  ///
+  /// Following error codes can be returned in case of error:
+  /// - **process-interrupted**: When user cancels the authorization or something interupts it.
+  /// - **network-error**: When there is an internet/connectivity issue.
+  /// - **unknown-error**: When an unexpected error occurs.
+  Future<String?> ensureAuthorized() async {
+    if (isAuthorized || _isAuthorizationInProcess) {
+      return null;
+    }
+
+    _isAuthorizationInProcess = true;
+    notifyListeners();
+
+    try {
+      final isAuthorized = await GoogleDriveService.ensureAuthorized();
+
+      if (isAuthorized) {
+        loadLastBackupCreatedDate();
+        return null;
+      }
+
+      return 'process-interrupted';
+    } on SocketException {
+      return 'network-error';
+    } on http.ClientException {
+      return 'network-error';
+    } on TlsException {
+      return 'network-error';
+    } on GoogleSignInException catch (e) {
+      final desc = e.description?.toLowerCase() ?? '';
+      if (desc.contains('network error')) {
+        return 'network-error';
+      }
+      return 'unknown-error';
+    } catch (e) {
+      debugPrint('Failed to ensure authorization: $e');
+      return 'unknown error';
+    } finally {
+      _isAuthorizationInProcess = false;
+      notifyListeners();
+    }
   }
 }

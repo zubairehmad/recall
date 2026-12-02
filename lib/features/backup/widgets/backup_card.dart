@@ -49,10 +49,7 @@ class BackupCard extends StatelessWidget {
     AppScaffoldMessenger.showMessage(msg);
   }
 
-  Future<void> _handleLoadLastCreatedDate(
-    BuildContext context,
-    BackupProvider backup,
-  ) async {
+  Future<void> _handleLoadLastCreatedDate(BackupProvider backup) async {
     final retCode = await backup.loadLastBackupCreatedDate();
 
     late String msg;
@@ -76,6 +73,35 @@ class BackupCard extends StatelessWidget {
     if (retCode != null) {
       AppScaffoldMessenger.showMessage(msg);
     }
+  }
+
+  Future<void> _handleAuthorization(BackupProvider backup) async {
+    final retCode = await backup.ensureAuthorized();
+
+    if (retCode == null) {
+      AppScaffoldMessenger.showMessage(
+        'Google Drive authorized successfully!',
+      );
+      return;
+    }
+
+    late String msg;
+
+    switch (retCode) {
+      case 'process-interrupted':
+        msg = 'Authorization was cancelled or interrupted.';
+        break;
+      case 'network-error':
+        msg = 'Please check your internet connection and try again.';
+        break;
+      case 'authorization-expired':
+        msg = 'Google Drive authorization expired. Please try again.';
+        break;
+      default:
+        msg = 'An unexpected error occurred during authorization.';
+    }
+
+    AppScaffoldMessenger.showMessage(msg);
   }
 
   @override
@@ -108,54 +134,85 @@ class BackupCard extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             if (isLoggedIn) ...[
-              Row(
-                children: [
-                  const Icon(Icons.cloud_outlined),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Last backup: $lastBackupTxt',
-                    style: textTheme.bodySmall,
-                  ),
-                  if (backup.allowReloadLastCreatedDate)
-                    SizedBox.square(
-                      dimension: 20,
-                      child: IconButton(
-                        onPressed: backup.isLoadingLastCreatedDate
-                            ? null
-                            : () => _handleLoadLastCreatedDate(context, backup),
-                        visualDensity: VisualDensity(
-                          horizontal: VisualDensity.minimumDensity,
-                          vertical: VisualDensity.minimumDensity,
-                        ),
-                        highlightColor: Colors.transparent,
-                        icon: backup.isLoadingLastCreatedDate
-                            ? const SizedBox.shrink()
-                            : const Icon(
-                                Icons.refresh_outlined,
-                                size: 18,
-                              ),
+              if (!backup.isAuthorized) ...[
+                Row(
+                  children: [
+                    const Icon(Icons.info_outline),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Authorize Google Drive to create and manage your backups.',
+                        style: textTheme.bodySmall,
                       ),
                     ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: backup.isUploadingBackup
-                    ? FilledButton.icon(
-                        onPressed: null,
-                        icon: const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(strokeWidth: 1.5),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: backup.isAuthorizationInProcess
+                        ? null
+                        : () => _handleAuthorization(backup),
+                    icon: backup.isAuthorizationInProcess
+                        ? const SizedBox.square(
+                            dimension: 20,
+                            child: CircularProgressIndicator(strokeWidth: 1.5),
+                          )
+                        : const Icon(Icons.cloud_outlined),
+                    label: Text(
+                      backup.isAuthorizationInProcess
+                          ? 'Authorizing...'
+                          : 'Authorize Google Drive',
+                    ),
+                  ),
+                ),
+              ] else ...[
+                Row(
+                  children: [
+                    const Icon(Icons.cloud_outlined),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Last backup: $lastBackupTxt',
+                      style: textTheme.bodySmall,
+                    ),
+                    if (backup.allowReloadLastCreatedDate)
+                      SizedBox.square(
+                        dimension: 20,
+                        child: IconButton(
+                          onPressed: () => _handleLoadLastCreatedDate(backup),
+                          visualDensity: VisualDensity(
+                            horizontal: VisualDensity.minimumDensity,
+                            vertical: VisualDensity.minimumDensity,
+                          ),
+                          highlightColor: Colors.transparent,
+                          icon: const Icon(
+                            Icons.refresh_outlined,
+                            size: 18,
+                          ),
                         ),
-                        label: const Text('Uploading...'),
-                      )
-                    : FilledButton.icon(
-                        onPressed: () => _handleCreateBackup(context, backup),
-                        icon: const Icon(Icons.cloud_upload_outlined),
-                        label: const Text('Create backup'),
                       ),
-              ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: backup.isUploadingBackup
+                      ? FilledButton.icon(
+                          onPressed: null,
+                          icon: const SizedBox.square(
+                            dimension: 20,
+                            child: CircularProgressIndicator(strokeWidth: 1.5),
+                          ),
+                          label: const Text('Uploading...'),
+                        )
+                      : FilledButton.icon(
+                          onPressed: () => _handleCreateBackup(context, backup),
+                          icon: const Icon(Icons.cloud_upload_outlined),
+                          label: const Text('Create backup'),
+                        ),
+                ),
+              ],
             ] else ...[
               Row(
                 children: [
