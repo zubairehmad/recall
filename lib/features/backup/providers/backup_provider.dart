@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+// ignore: depend_on_referenced_packages
+import 'package:http/http.dart' as http;
 
 import '../services/google_drive_service.dart';
 import '../../information/services/database_service.dart';
@@ -45,8 +47,21 @@ class BackupProvider with ChangeNotifier {
     }
   }
 
-  Future<void> loadLastBackupCreatedDate() async {
-    if (_isLoadingLastCreatedDate) return;
+  /// Attempts to load the last backup created date.
+  ///
+  /// Returns `null` if successful, otherwise an error code is returned. If last backup
+  /// date is already being loaded/refreshed, this returns `null`.
+  ///
+  /// Following error codes can be returned:
+  /// - **not-authorized**: When the app has no permission to access user's google drive.
+  /// - **network-error**: When there is an internet/connectivity issue.
+  /// - **unknown-error**: When an unexpected error occurs.
+  Future<String?> loadLastBackupCreatedDate() async {
+    if (_isLoadingLastCreatedDate) return null;
+
+    if (!GoogleDriveService.isAuthorized) {
+      return 'not-authorized';
+    }
 
     _isLoadingLastCreatedDate = true;
     _lastCreatedDate = null;
@@ -57,27 +72,49 @@ class BackupProvider with ChangeNotifier {
       _lastCreatedDate = date == null
           ? 'Never'
           : DateFormatter.formatDate(date);
+      return null;
+    } on SocketException {
+      return 'network-error';
+    } on http.ClientException {
+      return 'network-error';
+    } catch (e) {
+      debugPrint('Failed to load last backup created date: ${e.toString()}');
     } finally {
       _isLoadingLastCreatedDate = false;
       notifyListeners();
     }
+
+    return 'unknown-error';
   }
 
-  Future<bool> uploadBackup() async {
-    if (_isUploading) return false;
+  /// Attempts to create/overwrite the backup.
+  ///
+  /// It returns `null` on success. If an upload is already in progress, it also returns
+  /// `null`.
+  ///
+  /// In case of failure, following error codes can be returned:
+  /// - **not-authorized**: When the app has no permission to access user's google drive.
+  /// - **network-error**: When there is an internet/connectivity issue.
+  /// - **unknown-error**: When an unexpected error occurs.
+  Future<String?> uploadBackup() async {
+    if (_isUploading) return null;
 
     _isUploading = true;
     notifyListeners();
 
     try {
       final isAuthorized = await GoogleDriveService.ensureAuthorized();
-      if (!isAuthorized) return false;
+      if (!isAuthorized) return 'not-authorized';
 
       final path = await DatabaseService.dbPath;
       await GoogleDriveService.uploadBackup(File(path));
       _lastCreatedDate = DateFormatter.formatDate(DateTime.now());
 
-      return true;
+      return null;
+    } on SocketException {
+      return 'network-error';
+    } on http.ClientException {
+      return 'network-error';
     } catch (e) {
       debugPrint('Failed to created backup: ${e.toString()}');
     } finally {
@@ -85,6 +122,6 @@ class BackupProvider with ChangeNotifier {
       notifyListeners();
     }
 
-    return false;
+    return 'unknown-error';
   }
 }

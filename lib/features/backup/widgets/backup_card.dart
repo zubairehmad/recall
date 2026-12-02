@@ -7,6 +7,66 @@ import '../providers/auth_provider.dart';
 class BackupCard extends StatelessWidget {
   const BackupCard({super.key});
 
+  Future<void> _handleCreateBackup(
+    BuildContext context,
+    BackupProvider backup,
+  ) async {
+    final retCode = await backup.uploadBackup();
+
+    late String msg;
+
+    switch (retCode) {
+      case null:
+        msg = 'Backup created successfully!';
+        break;
+      case 'not-authorized':
+        msg = 'Google drive permissions are required to create the backup.';
+        break;
+      case 'network-error':
+        msg = 'Failed to create backup. Please check your internet connection.';
+        break;
+      default:
+        msg = 'Unexpected error occured. Failed to create backup.';
+    }
+
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(msg)),
+        );
+    }
+  }
+
+  Future<void> _handleLoadLastCreatedDate(
+    BuildContext context,
+    BackupProvider backup,
+  ) async {
+    final retCode = await backup.loadLastBackupCreatedDate();
+
+    late String msg;
+
+    switch (retCode) {
+      case 'not-authorized':
+        msg = 'Google drive permissions are required to create the backup.';
+        break;
+      case 'network-error':
+        msg = 'Please check your internet connection.';
+        break;
+      default:
+        msg =
+            'An unexpected error occured. Failed to refresh last backup created date.';
+    }
+
+    if (retCode != null && context.mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(msg)),
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -51,11 +111,12 @@ class BackupCard extends StatelessWidget {
                       child: IconButton(
                         onPressed: backup.isLoadingLastCreatedDate
                             ? null
-                            : () => backup.loadLastBackupCreatedDate(),
+                            : () => _handleLoadLastCreatedDate(context, backup),
                         visualDensity: VisualDensity(
                           horizontal: VisualDensity.minimumDensity,
                           vertical: VisualDensity.minimumDensity,
                         ),
+                        highlightColor: Colors.transparent,
                         icon: backup.isLoadingLastCreatedDate
                             ? const SizedBox.shrink()
                             : const Icon(
@@ -79,7 +140,7 @@ class BackupCard extends StatelessWidget {
                         label: const Text('Uploading...'),
                       )
                     : FilledButton.icon(
-                        onPressed: () => backup.uploadBackup(),
+                        onPressed: () => _handleCreateBackup(context, backup),
                         icon: const Icon(Icons.cloud_upload_outlined),
                         label: const Text('Create backup'),
                       ),

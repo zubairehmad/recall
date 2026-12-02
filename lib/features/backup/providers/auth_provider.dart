@@ -47,6 +47,14 @@ class AuthProvider with ChangeNotifier {
     if (e is GoogleSignInException) {
       switch (e.code) {
         case GoogleSignInExceptionCode.canceled:
+          final desc = e.description?.toLowerCase() ?? '';
+
+          if (desc.contains('account reauth failed')) {
+            // This one happens to come when i try to select an account with my wifi/internet
+            // turned off. So I am returning network error in this case.
+            return AuthErrorCode.network;
+          }
+
           return AuthErrorCode.cancelled;
         case GoogleSignInExceptionCode.interrupted:
           return AuthErrorCode.interrupted;
