@@ -14,7 +14,7 @@ class GoogleDriveService {
 
   static bool get isAuthorized => _authClient != null && _driveApi != null;
 
-  static const _scopes = [
+  static const driveScopes = [
     'https://www.googleapis.com/auth/drive.appdata',
   ];
 
@@ -34,12 +34,12 @@ class GoogleDriveService {
 
     _currUser = user;
     final authorization = await user.authorizationClient.authorizationForScopes(
-      _scopes,
+      driveScopes,
     );
 
     if (authorization == null) return false;
 
-    _authClient = authorization.authClient(scopes: _scopes);
+    _authClient = authorization.authClient(scopes: driveScopes);
     _driveApi = drive.DriveApi(_authClient!);
 
     return true;
@@ -54,11 +54,9 @@ class GoogleDriveService {
 
     try {
       final authorization = await _currUser!.authorizationClient
-          .authorizeScopes(
-            _scopes,
-          );
+          .authorizeScopes(driveScopes);
 
-      _authClient = authorization.authClient(scopes: _scopes);
+      _authClient = authorization.authClient(scopes: driveScopes);
       _driveApi = drive.DriveApi(_authClient!);
 
       return true;
