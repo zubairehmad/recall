@@ -8,8 +8,11 @@ import 'package:googleapis_auth/googleapis_auth.dart' as auth show AuthClient;
 class GoogleDriveService {
   const GoogleDriveService._();
 
+  static GoogleSignInAccount? _currUser;
   static auth.AuthClient? _authClient;
   static drive.DriveApi? _driveApi;
+
+  static bool get isAuthorized => _authClient != null && _driveApi != null;
 
   static const _scopes = [
     'https://www.googleapis.com/auth/drive.appdata',
@@ -17,28 +20,73 @@ class GoogleDriveService {
 
   static const _backupFileName = 'recall_backup.db';
 
-  static Future<void> initWithAccount(GoogleSignInAccount user) async {
+  /// Initializes the service with new user.
+  ///
+  /// If the current user is passed again then it does nothing, it automatically disposes
+  /// any older authenticated user (if any).
+  ///
+  /// It returns whether the user granted permissions to allow app to connect
+  /// to their Google Drive to store/retrieve the backup.
+  static Future<bool> initWithAccount(GoogleSignInAccount user) async {
+    if (_currUser?.id == user.id) return isAuthorized;
+
     dispose();
 
-    final authorization =
-        await user.authorizationClient.authorizationForScopes(_scopes) ??
-        await user.authorizationClient.authorizeScopes(_scopes);
+    _currUser = user;
+    final authorization = await user.authorizationClient.authorizationForScopes(
+      _scopes,
+    );
+
+    if (authorization == null) return false;
 
     _authClient = authorization.authClient(scopes: _scopes);
     _driveApi = drive.DriveApi(_authClient!);
+
+    return true;
   }
 
+  /// Ensures that the app is authoized to use the google drive API. If user hasn't
+  /// granted any permissions then it asks for granting the permissions.
+  /// 
+  /// Returns whether the app is authorized to use google drive or not.
+  static Future<bool> ensureAuthorized() async {
+    if (isAuthorized) return true;
+
+    try {
+      final authorization = await _currUser!.authorizationClient
+          .authorizeScopes(
+            _scopes,
+          );
+
+      _authClient = authorization.authClient(scopes: _scopes);
+      _driveApi = drive.DriveApi(_authClient!);
+
+      return true;
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled ||
+          e.code == GoogleSignInExceptionCode.interrupted) {
+        return false;
+      }
+
+      rethrow;
+    }
+  }
+
+  /// Disposes the current google drive connection (if any).
+  /// 
+  /// It can be safely called multiple times.
   static void dispose() {
     _authClient?.close();
 
     _authClient = null;
     _driveApi = null;
+    _currUser = null;
   }
 
   static Future<DateTime?> lastBackupCreatedDate() async {
-    if (_driveApi == null || _authClient == null) {
+    if (!isAuthorized) {
       throw StateError(
-        'lastBackupCreatedDate called without initializing first!',
+        'User must be authorized before attempting to get last backup created date.',
       );
     }
 
@@ -53,8 +101,10 @@ class GoogleDriveService {
   }
 
   static Future<String> uploadBackup(File backupFile) async {
-    if (_driveApi == null || _authClient == null) {
-      throw StateError('uploadBackup called without initializing first!');
+    if (!isAuthorized) {
+      throw StateError(
+        'User must be authorized before attempting to create backup.',
+      );
     }
 
     final driveApi = _driveApi!;
