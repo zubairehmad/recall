@@ -21,6 +21,10 @@ class BackupProvider with ChangeNotifier {
   bool get isUploadingBackup => _isUploading;
   bool get allowReloadLastCreatedDate => GoogleDriveService.isAuthorized;
 
+  /// This doesn't ensure that the backup always exist. If the last backup created date
+  /// isn't loaded yet, then it will say that no backup exists.
+  bool get backupExists => _lastCreatedDate != 'Never';
+
   void updateAuthUser(GoogleSignInAccount? newUser) {
     if (_user?.id == newUser?.id) return;
 

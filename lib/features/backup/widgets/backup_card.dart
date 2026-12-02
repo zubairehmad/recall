@@ -13,14 +13,16 @@ class BackupCard extends StatelessWidget {
     BuildContext context,
     BackupProvider backup,
   ) async {
-    final proceed = await showConfirmationDialog(
-      context: context,
-      title: 'Create new backup?',
-      bodyText:
-          'Do you want to create a new backup? This will overwrite any previous backup data.',
-    );
+    if (backup.backupExists) {
+      final proceed = await showConfirmationDialog(
+        context: context,
+        title: 'Create new backup?',
+        bodyText:
+            'Do you want to create a new backup? This will overwrite any previous backup data.',
+      );
 
-    if (!proceed) return;
+      if (!proceed) return;
+    }
 
     final retCode = await backup.uploadBackup();
 
