@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/backup_provider.dart';
 import '../providers/auth_provider.dart';
+import '../../../core/utils/app_scaffold_messenger.dart';
 
 class BackupCard extends StatelessWidget {
   const BackupCard({super.key});
@@ -29,13 +30,7 @@ class BackupCard extends StatelessWidget {
         msg = 'Unexpected error occured. Failed to create backup.';
     }
 
-    if (context.mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(msg)),
-        );
-    }
+    AppScaffoldMessenger.showMessage(msg);
   }
 
   Future<void> _handleLoadLastCreatedDate(
@@ -58,12 +53,8 @@ class BackupCard extends StatelessWidget {
             'An unexpected error occured. Failed to refresh last backup created date.';
     }
 
-    if (retCode != null && context.mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(msg)),
-        );
+    if (retCode != null) {
+      AppScaffoldMessenger.showMessage(msg);
     }
   }
 

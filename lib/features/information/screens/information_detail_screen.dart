@@ -5,6 +5,7 @@ import 'information_form_screen.dart';
 import '../models/information.dart';
 import '../providers/information_provider.dart';
 import '../../../core/utils/date_formatter.dart';
+import '../../../core/utils/app_scaffold_messenger.dart';
 import '../../../core/widgets/custom_sliver_app_bar.dart';
 import '../../../core/widgets/confirmation_dialog.dart';
 
@@ -45,15 +46,12 @@ class _InformationDetailScreenState extends State<InformationDetailScreen> {
             'Are you sure you want to perform this operation?\nThis operation cannot be undone.',
       );
 
-      if (shouldDelete && await infoProvider.deleteInformation(id) && mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(
-              content: Text('Deleted successfully!'),
-            ),
-          );
-        Navigator.of(context).pop();
+      if (shouldDelete && await infoProvider.deleteInformation(id)) {
+        AppScaffoldMessenger.showMessage('Deleted successfully!');
+
+        if (mounted) {
+          Navigator.of(context).pop();
+        }
       }
     } finally {
       _isLoading.value = false;

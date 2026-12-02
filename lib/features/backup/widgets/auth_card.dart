@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/config/app_assets.dart';
+import '../../../core/utils/app_scaffold_messenger.dart';
 import '../../../core/widgets/confirmation_dialog.dart';
 import '../providers/auth_provider.dart';
 import '../providers/backup_provider.dart';
@@ -40,10 +41,8 @@ class AuthCard extends StatelessWidget {
         errorText = 'An unexpected error occured.';
     }
 
-    if (code != null && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(errorText)),
-      );
+    if (code != null) {
+      AppScaffoldMessenger.showMessage(errorText);
     }
   }
 

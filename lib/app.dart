@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'core/theme/app_theme.dart';
+import 'core/utils/app_scaffold_messenger.dart';
 import 'features/navigation/screens/main_navigation_screen.dart';
 import 'features/information/models/information.dart';
 import 'features/information/providers/information_provider.dart';
@@ -43,6 +44,7 @@ class MyApp extends StatelessWidget {
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: ThemeMode.system,
+          scaffoldMessengerKey: AppScaffoldMessenger.messengerKey,
           debugShowCheckedModeBanner: false,
           home: const MainNavigationScreen(),
           routes: {
