@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/config/app_assets.dart';
 import '../../../core/widgets/confirmation_dialog.dart';
 import '../providers/auth_provider.dart';
+import '../providers/backup_provider.dart';
 
 class AuthCard extends StatelessWidget {
   const AuthCard({super.key});
@@ -52,6 +53,9 @@ class AuthCard extends StatelessWidget {
     final auth = context.watch<AuthProvider>();
     final user = auth.user;
     final isLoading = auth.isLoading;
+    final isUploadingBackup = context.select<BackupProvider, bool>(
+      (b) => b.isUploadingBackup,
+    );
 
     return Card(
       child: Padding(
@@ -104,7 +108,9 @@ class AuthCard extends StatelessWidget {
                     )
                   else if (auth.isLoggedIn)
                     OutlinedButton.icon(
-                      onPressed: () => _handleSignOut(context, auth),
+                      onPressed: isUploadingBackup
+                          ? null
+                          : () => _handleSignOut(context, auth),
                       icon: const Icon(Icons.logout),
                       label: const Text('Sign out'),
                     )

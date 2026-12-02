@@ -49,7 +49,7 @@ class GoogleDriveService {
       $fields: 'files(id,modifiedTime)',
     );
 
-    return res.files?.first.modifiedTime;
+    return res.files?.first.modifiedTime?.toLocal();
   }
 
   static Future<String> uploadBackup(File backupFile) async {

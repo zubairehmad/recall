@@ -29,6 +29,10 @@ class DatabaseService {
   );
 
   static Database get db => _db;
+  static Future<String> get dbPath async {
+    final dbDirectory = await getDatabasesPath();
+    return '$dbDirectory/$_dbName';
+  }
 
   static Future<void> init() async {
     _db = await openDatabase(

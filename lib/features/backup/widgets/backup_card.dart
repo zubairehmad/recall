@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/utils/date_formatter.dart';
+import '../providers/backup_provider.dart';
 import '../providers/auth_provider.dart';
 
 class BackupCard extends StatelessWidget {
@@ -11,7 +13,11 @@ class BackupCard extends StatelessWidget {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
 
+    final backup = context.watch<BackupProvider>();
     final isLoggedIn = context.select<AuthProvider, bool>((p) => p.isLoggedIn);
+    final lastBackupTxt = backup.isLoadingLastCreatedDate
+        ? 'Loading...'
+        : _formatDateTime(backup.lastCreatedDate);
 
     return Card(
       child: Padding(
@@ -38,7 +44,7 @@ class BackupCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Last backup: Never',
+                      'Last backup: $lastBackupTxt',
                       style: textTheme.bodySmall,
                     ),
                   ),
@@ -47,53 +53,43 @@ class BackupCard extends StatelessWidget {
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: null,
-                  icon: const Icon(Icons.cloud_upload_outlined),
-                  label: const Text('Create backup'),
-                ),
+                child: backup.isUploadingBackup
+                    ? FilledButton.icon(
+                        onPressed: null,
+                        icon: const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(strokeWidth: 1.5),
+                        ),
+                        label: const Text('Uploading...'),
+                      )
+                    : FilledButton.icon(
+                        onPressed: () => backup.uploadBackup(),
+                        icon: const Icon(Icons.cloud_upload_outlined),
+                        label: const Text('Create backup'),
+                      ),
               ),
             ] else ...[
-              if (isLoggedIn) ...[
-                Row(
-                  children: [
-                    const Icon(Icons.cloud_outlined),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Last backup: Never',
-                        style: textTheme.bodySmall,
-                      ),
+              Row(
+                children: [
+                  const Icon(Icons.info_outline),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Sign in to your Google account above to create backups.',
+                      style: textTheme.bodySmall,
                     ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: null,
-                    icon: const Icon(Icons.cloud_upload_outlined),
-                    label: const Text('Create backup'),
                   ),
-                ),
-              ] else ...[
-                Row(
-                  children: [
-                    const Icon(Icons.info_outline),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Sign in to your Google account above to create backups.',
-                        style: textTheme.bodySmall,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                ],
+              ),
             ],
           ],
         ),
       ),
     );
+  }
+
+  String _formatDateTime(DateTime? time) {
+    if (time == null) return 'Never';
+    return DateFormatter.formatDate(time);
   }
 }
