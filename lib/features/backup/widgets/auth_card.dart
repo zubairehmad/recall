@@ -65,6 +65,7 @@ class AuthCard extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 35,
+              backgroundColor: Colors.transparent,
               child: ClipOval(
                 child: user?.photoUrl != null
                     ? FadeInImage.assetNetwork(
