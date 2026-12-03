@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'settings_screen.dart';
+import '../../settings/screens/settings_screen.dart';
 import '../widgets/quick_add_section.dart';
 import '../widgets/basic_overview_section.dart';
 import '../widgets/recently_added_section.dart';
