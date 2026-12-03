@@ -343,8 +343,9 @@ class BackupCard extends StatelessWidget {
                           label: const Text('Restoring...'),
                         )
                       : OutlinedButton.icon(
-                          onPressed: () =>
-                              _handleRestoreBackup(context, backup),
+                          onPressed: backup.backupExists
+                              ? () => _handleRestoreBackup(context, backup)
+                              : null,
                           icon: const Icon(Icons.cloud_download_outlined),
                           label: const Text('Restore backup'),
                         ),
