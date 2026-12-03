@@ -67,6 +67,7 @@ class InformationFilter {
 
 class InformationProvider with ChangeNotifier {
   late List<Information> _information;
+  List<Information>? _filteredInformation;
   final InformationStatsProvider _statsProvider;
   InformationFilter _filter = const InformationFilter();
   bool _initialized = false;
@@ -99,37 +100,7 @@ class InformationProvider with ChangeNotifier {
 
   List<Information> get filteredInformation {
     if (!_initialized) return [];
-
-    var filtered = _information.where((info) {
-      if (_filter.searchQuery.isNotEmpty) {
-        final query = _filter.searchQuery.toLowerCase();
-
-        if (!info.title.toLowerCase().contains(query)) {
-          return false;
-        }
-      }
-
-      if (_filter.types.isNotEmpty && !_filter.types.contains(info.type)) {
-        return false;
-      }
-
-      if (_filter.claimStatuses.isNotEmpty &&
-          (info.claimStatus != null &&
-              !_filter.claimStatuses.contains(info.claimStatus))) {
-        return false;
-      }
-
-      return true;
-    }).toList();
-
-    filtered = filtered.sorted(
-      (a, b) => switch (_filter.sortOrder) {
-        InformationSortOrder.newestFirst => b.createdAt.compareTo(a.createdAt),
-        InformationSortOrder.oldestFirst => a.createdAt.compareTo(b.createdAt),
-      },
-    );
-
-    return filtered;
+    return _filteredInformation ?? _information;
   }
 
   Future<void> initialize() async {
@@ -182,21 +153,55 @@ class InformationProvider with ChangeNotifier {
     return true;
   }
 
+  void _updateFilteredInfo() {
+    _filteredInformation = _information.where((info) {
+      if (_filter.searchQuery.isNotEmpty) {
+        final query = _filter.searchQuery.toLowerCase();
+
+        if (!info.title.toLowerCase().contains(query)) {
+          return false;
+        }
+      }
+
+      if (_filter.types.isNotEmpty && !_filter.types.contains(info.type)) {
+        return false;
+      }
+
+      if (_filter.claimStatuses.isNotEmpty &&
+          (info.claimStatus != null &&
+              !_filter.claimStatuses.contains(info.claimStatus))) {
+        return false;
+      }
+
+      return true;
+    }).toList();
+
+    _filteredInformation = _filteredInformation!.sorted(
+      (a, b) => switch (_filter.sortOrder) {
+        InformationSortOrder.newestFirst => b.createdAt.compareTo(a.createdAt),
+        InformationSortOrder.oldestFirst => a.createdAt.compareTo(b.createdAt),
+      },
+    );
+  }
+
   void updateFilter(InformationFilter filter) {
     if (_filter == filter) return;
 
     _filter = filter;
+    _updateFilteredInfo();
     notifyListeners();
   }
 
   void updateSearchQuery(String query) {
     if (_filter.searchQuery == query) return;
     _filter = _filter.copyWith(searchQuery: query);
+    _updateFilteredInfo();
     notifyListeners();
   }
 
   void clearFilter() {
     _filter = const InformationFilter();
+    _filteredInformation = null;
     notifyListeners();
   }
 }
