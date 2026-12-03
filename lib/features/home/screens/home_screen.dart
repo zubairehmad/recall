@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'settings_screen.dart';
 import '../widgets/quick_add_section.dart';
 import '../widgets/basic_overview_section.dart';
 import '../widgets/recently_added_section.dart';
@@ -15,28 +16,41 @@ class HomeScreen extends StatelessWidget {
       vertical: 10,
     );
 
-    return const Scaffold(
+    return Scaffold(
       body: CustomScrollView(
         slivers: [
-          SliverToBoxAdapter(
+          const SliverToBoxAdapter(
             child: SizedBox(height: 12),
           ),
           CustomSliverAppBar(
             title: 'Recall',
             subtitle: 'Your personal knowledge space.',
+            actions: [
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: IconButton(
+                  onPressed: () =>
+                      Navigator.of(context).pushNamed(SettingsScreen.routeName),
+                  icon: const Icon(
+                    Icons.settings,
+                    size: 28,
+                  ),
+                ),
+              ),
+            ],
           ),
-          SliverToBoxAdapter(
+          const SliverToBoxAdapter(
             child: SizedBox(height: 12),
           ),
-          SliverPadding(
+          const SliverPadding(
             padding: padding,
             sliver: QuickAddSection(),
           ),
-          SliverPadding(
+          const SliverPadding(
             padding: padding,
             sliver: BasicOverviewSection(),
           ),
-          SliverPadding(
+          const SliverPadding(
             padding: padding,
             sliver: RecentlyAddedSection(),
           ),

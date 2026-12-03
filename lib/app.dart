@@ -10,6 +10,7 @@ import 'features/information/providers/information_provider.dart';
 import 'features/statistics/providers/information_stats_provider.dart';
 import 'features/information/screens/information_form_screen.dart';
 import 'features/information/screens/information_detail_screen.dart';
+import 'features/home/screens/settings_screen.dart';
 import 'features/navigation/providers/main_navigation_provider.dart';
 import 'features/backup/providers/auth_provider.dart';
 import 'features/backup/providers/backup_provider.dart';
@@ -52,6 +53,7 @@ class MyApp extends StatelessWidget {
               debugShowCheckedModeBanner: false,
               home: const MainNavigationScreen(),
               routes: {
+                SettingsScreen.routeName: (_) => const SettingsScreen(),
                 InformationFormScreen.routeName: (ctx) {
                   final args =
                       ModalRoute.of(ctx)?.settings.arguments
