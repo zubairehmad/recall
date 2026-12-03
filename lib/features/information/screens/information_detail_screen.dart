@@ -140,9 +140,9 @@ class _InformationCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
+          Row(
             spacing: 8,
-            runSpacing: 8,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               _InformationTypeBadge(
                 type: information!.type,
