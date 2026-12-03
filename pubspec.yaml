@@ -38,8 +38,6 @@ dependencies:
   uuid: ^4.6.0
   provider: ^6.1.5+1
   sqflite: ^2.4.6
-  sqflite_common_ffi: ^2.4.7
-  path_provider: ^2.1.6
   google_sign_in: ^7.2.0
   flutter_dotenv: ^6.0.2
   googleapis: ^17.0.0
