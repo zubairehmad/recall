@@ -122,9 +122,12 @@ class InformationProvider with ChangeNotifier {
       return true;
     }).toList();
 
-    if (_filter.sortOrder == InformationSortOrder.newestFirst) {
-      filtered = filtered.reversed.toList();
-    }
+    filtered = filtered.sorted(
+      (a, b) => switch (_filter.sortOrder) {
+        InformationSortOrder.newestFirst => b.createdAt.compareTo(a.createdAt),
+        InformationSortOrder.oldestFirst => a.createdAt.compareTo(b.createdAt),
+      },
+    );
 
     return filtered;
   }
