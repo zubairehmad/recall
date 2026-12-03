@@ -132,4 +132,49 @@ class DatabaseService {
       _db = await openDatabase(_dbName);
     }
   }
+
+  /// Attempts to merge the information stored in the given database
+  /// with the information stored in current/active database while avoiding
+  /// any conflicting rows.
+  ///
+  /// On success it returns `null`. Otherwise it returns an error code:
+  /// **invalid-database**: When the given database is not valid/corrupted.
+  /// **unknown-error**: When an unexpected error occurs.
+  static Future<String?> mergeDatabase(File dbFile) async {
+    if (!(await isValidDatabase(dbFile))) {
+      return 'invalid-database';
+    }
+
+    await db.execute('ATTACH DATABASE ? AS backup_db', [dbFile.path]);
+
+    try {
+      await db.execute('''
+          INSERT OR IGNORE INTO $tableName (
+            ${colNames.id},
+            ${colNames.title},
+            ${colNames.content},
+            ${colNames.type},
+            ${colNames.claimStatus},
+            ${colNames.createdAt},
+            ${colNames.updatedAt}
+          ) 
+          SELECT 
+            ${colNames.id},
+            ${colNames.title},
+            ${colNames.content},
+            ${colNames.type},
+            ${colNames.claimStatus},
+            ${colNames.createdAt},
+            ${colNames.updatedAt}
+          FROM backup_db.$tableName
+        ''');
+
+      return null;
+    } catch (e) {
+      debugPrint('Merge database failed with error: ${e.toString()}');
+      return 'unknown-error';
+    } finally {
+      await db.execute('DETACH DATABASE backup_db');
+    }
+  }
 }
