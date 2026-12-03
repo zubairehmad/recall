@@ -209,7 +209,13 @@ class BackupProvider with ChangeNotifier {
         return 'no-backup-exists';
       }
 
-      final res = await DatabaseService.replaceDatabase(dbFile);
+      final res = await switch (strategy) {
+        BackupRestoreStrategy.replace => DatabaseService.replaceDatabase(
+          dbFile,
+        ),
+        BackupRestoreStrategy.merge => DatabaseService.mergeDatabase(dbFile),
+      };
+
       if (res != null) {
         return res == 'invalid-database' ? 'corrupt-backup' : 'restore-failed';
       }

@@ -105,12 +105,91 @@ class BackupCard extends StatelessWidget {
     AppScaffoldMessenger.showMessage(msg);
   }
 
+  Future<BackupRestoreStrategy?> _showStrategySelectionDialog(
+    BuildContext context,
+  ) {
+    return showDialog<BackupRestoreStrategy>(
+      context: context,
+      builder: (ctx) {
+        var selectedStrategy = BackupRestoreStrategy.merge;
+        final textTheme = Theme.of(ctx).textTheme;
+
+        return StatefulBuilder(
+          builder: (ctx, setState) {
+            return AlertDialog(
+              title: const Text('Restore backup'),
+              contentPadding: const EdgeInsets.symmetric(vertical: 8),
+              content: RadioGroup(
+                onChanged: (value) {
+                  setState(() => selectedStrategy = value!);
+                },
+                groupValue: selectedStrategy,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    RadioListTile(
+                      title: const Text(
+                        'Merge',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      subtitle: Text(
+                        'Add backup data while preserving existing data.',
+                        style: textTheme.bodySmall,
+                      ),
+                      value: BackupRestoreStrategy.merge,
+                    ),
+                    RadioListTile(
+                      title: const Text(
+                        'Replace',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      subtitle: Text(
+                        'Replace all current data with backup data.',
+                        style: textTheme.bodySmall,
+                      ),
+                      value: BackupRestoreStrategy.replace,
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(ctx, selectedStrategy),
+                  child: const Text('Restore'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
   Future<void> _handleRestoreBackup(
     BuildContext context,
     BackupProvider backup,
   ) async {
+    final strategy = await _showStrategySelectionDialog(context);
+    if (strategy == null || !context.mounted) return;
+
+    if (strategy == BackupRestoreStrategy.replace) {
+      final ok = await showConfirmationDialog(
+        context: context,
+        bodyText:
+            'It will replace your current data with the backup data.\n'
+            'This action cannot be undone.',
+        confirmText: 'Proceed',
+      );
+
+      if (!ok || !context.mounted) return;
+    }
+
     final retCode = await backup.restoreBackup(
-      strategy: BackupRestoreStrategy.replace,
+      strategy: strategy,
       infoProvider: context.read<InformationProvider>(),
     );
 

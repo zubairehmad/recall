@@ -138,8 +138,8 @@ class DatabaseService {
   /// any conflicting rows.
   ///
   /// On success it returns `null`. Otherwise it returns an error code:
-  /// **invalid-database**: When the given database is not valid/corrupted.
-  /// **unknown-error**: When an unexpected error occurs.
+  /// - **invalid-database**: When the given database is not valid/corrupted.
+  /// - **unknown-error**: When an unexpected error occurs.
   static Future<String?> mergeDatabase(File dbFile) async {
     if (!(await isValidDatabase(dbFile))) {
       return 'invalid-database';
