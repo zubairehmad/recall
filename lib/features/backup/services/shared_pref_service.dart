@@ -11,14 +11,14 @@ class SharedPrefService {
     );
   }
 
-  Future<void> storeLastBackupRestored(DateTime lastBackupRestored) async {
+  static Future<void> setLastBackupRestored(DateTime lastBackupRestored) async {
     await _sharedPref.setInt(
       'lastBackupRestored',
       lastBackupRestored.millisecondsSinceEpoch,
     );
   }
 
-  DateTime? getLastBackupStored() {
+  static DateTime? getLastBackupRestored() {
     final millisecondsSinceEpoch = _sharedPref.getInt('lastBackupRestored');
 
     return millisecondsSinceEpoch == null
