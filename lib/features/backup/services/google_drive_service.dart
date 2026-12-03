@@ -108,6 +108,17 @@ class GoogleDriveService {
     }
   }
 
+  static Future<drive.File?> _getBackupFile() async {
+    final res = await _driveApi!.files.list(
+      spaces: 'appDataFolder',
+      q: "name = '$_backupFileName' and trashed = false",
+      pageSize: 1,
+      $fields: 'files(id,modifiedTime)',
+    );
+
+    return res.files?.firstOrNull;
+  }
+
   static Future<DateTime?> lastBackupCreatedDate() => _handleDriveErrors(
     () async {
       if (!isAuthorized) {
@@ -116,14 +127,7 @@ class GoogleDriveService {
         );
       }
 
-      final res = await _driveApi!.files.list(
-        spaces: 'appDataFolder',
-        q: "name = '$_backupFileName' and trashed = false",
-        pageSize: 1,
-        $fields: 'files(id,modifiedTime)',
-      );
-
-      return res.files?.firstOrNull?.modifiedTime?.toLocal();
+      return (await _getBackupFile())?.modifiedTime?.toLocal();
     },
   );
 
@@ -137,26 +141,17 @@ class GoogleDriveService {
 
       final driveApi = _driveApi!;
 
-      final res = await driveApi.files.list(
-        spaces: 'appDataFolder',
-        q: "name = '$_backupFileName' and trashed = false",
-        pageSize: 1,
-        $fields: 'files(id,name)',
-      );
-
       final media = drive.Media(
         backupFile.openRead(),
         await backupFile.length(),
       );
 
-      final files = res.files;
+      final driveBackupFile = await _getBackupFile();
 
-      if (files != null && files.isNotEmpty) {
-        final fileId = files.first.id!;
-
+      if (driveBackupFile != null) {
         final updatedFile = await driveApi.files.update(
           drive.File(),
-          fileId,
+          driveBackupFile.id!,
           uploadMedia: media,
         );
 
@@ -171,6 +166,40 @@ class GoogleDriveService {
       );
 
       return newFile.id!;
+    },
+  );
+
+  static Future<File?> downloadBackup({
+    required Directory dir,
+    String fileName = 'recall_restore.db',
+  }) => _handleDriveErrors(
+    () async {
+      if (!isAuthorized) {
+        throw StateError(
+          'User must be authorized before attempting to download backup.',
+        );
+      }
+
+      final driveApi = _driveApi!;
+      final backupFile = await _getBackupFile();
+
+      if (backupFile == null) return null;
+
+      final response = await driveApi.files.get(
+        backupFile.id!,
+        downloadOptions: drive.DownloadOptions.fullMedia,
+      );
+
+      if (response is! drive.Media) {
+        throw StateError('Unexpected response while downloading backup.');
+      }
+
+      final file = File('${dir.path}/$fileName');
+
+      await file.parent.create(recursive: true);
+      await response.stream.pipe(file.openWrite());
+
+      return file;
     },
   );
 }
