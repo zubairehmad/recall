@@ -66,13 +66,13 @@ class InformationFilter {
 }
 
 class InformationProvider with ChangeNotifier {
-  late final List<Information> _information;
+  late List<Information> _information;
   final InformationStatsProvider _statsProvider;
   InformationFilter _filter = const InformationFilter();
   bool _initialized = false;
 
   InformationProvider(this._statsProvider) {
-    _initialize();
+    initialize();
   }
 
   List<Information> get informationList =>
@@ -129,7 +129,7 @@ class InformationProvider with ChangeNotifier {
     return filtered;
   }
 
-  Future<void> _initialize() async {
+  Future<void> initialize() async {
     _information = await InformationRepository.getAll();
     _statsProvider.initialize(_information);
     _initialized = true;

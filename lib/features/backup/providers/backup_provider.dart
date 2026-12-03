@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 
 import '../services/google_drive_service.dart';
 import '../../information/services/database_service.dart';
+import '../../information/providers/information_provider.dart';
 import '../../../core/utils/date_formatter.dart';
 
 enum BackupRestoreStrategy {
@@ -168,7 +169,11 @@ class BackupProvider with ChangeNotifier {
   /// - **restore-failed**: When the backup restoration fails due to db-related error.
   /// - **network-error**: When there is an internet/connectivity issue.
   /// - **authorization-expired**: When the current authorization tokens are expired/invalidated.
-  Future<String?> restoreBackup(BackupRestoreStrategy strategy) async {
+  /// - **unknown-error**: When an unexpected error occurs.
+  Future<String?> restoreBackup({
+    required BackupRestoreStrategy strategy,
+    required InformationProvider infoProvider,
+  }) async {
     if (_isRestoring) return null;
 
     _isRestoring = true;
@@ -202,10 +207,14 @@ class BackupProvider with ChangeNotifier {
         }
         return 'no-backup-exists';
       }
+      if (!(await DatabaseService.replaceDatabase(dbFile))) {
+        return 'restore-failed';
+      }
 
-      final successful = await DatabaseService.replaceDatabase(dbFile);
+      // re-initialize with new database  
+      await infoProvider.initialize();
 
-      return successful ? null : 'restore-failed';
+      return null;
     } on SocketException {
       return 'network-error';
     } on http.ClientException {

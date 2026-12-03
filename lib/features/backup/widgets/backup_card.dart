@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/backup_provider.dart';
 import '../providers/auth_provider.dart';
+import '../../information/providers/information_provider.dart';
 import '../../../core/utils/app_scaffold_messenger.dart';
 import '../../../core/widgets/confirmation_dialog.dart';
 
@@ -99,6 +100,41 @@ class BackupCard extends StatelessWidget {
         break;
       default:
         msg = 'An unexpected error occurred during authorization.';
+    }
+
+    AppScaffoldMessenger.showMessage(msg);
+  }
+
+  Future<void> _handleRestoreBackup(
+    BuildContext context,
+    BackupProvider backup,
+  ) async {
+    final retCode = await backup.restoreBackup(
+      strategy: BackupRestoreStrategy.replace,
+      infoProvider: context.read<InformationProvider>(),
+    );
+
+    late String msg;
+
+    switch (retCode) {
+      case null:
+        msg = 'Backup restored successfully!';
+        break;
+      case 'no-backup-exists':
+        msg = 'Cannot restore backup because no backup exists.';
+        break;
+      case 'restore-failed':
+        msg = 'Failed to restore backup because of database related issue.';
+        break;
+      case 'network-error':
+        msg =
+            'Failed to restore backup. Please check your internet connection and try again.';
+        break;
+      case 'authorization-expired':
+        msg = 'Google Drive authorization expired. Please try again.';
+        break;
+      default:
+        msg = 'An unexpected error occurred while restoring backup.';
     }
 
     AppScaffoldMessenger.showMessage(msg);
@@ -210,6 +246,25 @@ class BackupCard extends StatelessWidget {
                           onPressed: () => _handleCreateBackup(context, backup),
                           icon: const Icon(Icons.cloud_upload_outlined),
                           label: const Text('Create backup'),
+                        ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: backup.isRestoringBackup
+                      ? OutlinedButton.icon(
+                          onPressed: null,
+                          icon: const SizedBox.square(
+                            dimension: 20,
+                            child: CircularProgressIndicator(strokeWidth: 1.5),
+                          ),
+                          label: const Text('Restoring...'),
+                        )
+                      : OutlinedButton.icon(
+                          onPressed: () =>
+                              _handleRestoreBackup(context, backup),
+                          icon: const Icon(Icons.cloud_download_outlined),
+                          label: const Text('Restore backup'),
                         ),
                 ),
               ],
