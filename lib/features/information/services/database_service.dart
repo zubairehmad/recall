@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/rendering.dart';
 import 'package:sqflite/sqflite.dart';
+import 'package:uuid/uuid.dart';
 
 typedef ColumnNames = ({
   String id,
@@ -134,8 +135,14 @@ class DatabaseService {
   }
 
   /// Attempts to merge the information stored in the given database
-  /// with the information stored in current/active database while avoiding
-  /// any conflicting rows.
+  /// with the information stored in current/active database.
+  ///
+  /// If there are conflicting records, following conflict resolution strategy is used:
+  /// - If both `id` and `createdAt` are same, then it is considered same record and if
+  /// the backup record's `updatedAt` is newer than current record's `updatedAt`, the current
+  /// record is updated/replaced with the backup one.
+  /// - If `id` are same but `createdAt` are different, they are considered different records
+  /// and the backup record is inserted into main database with new id.
   ///
   /// On success it returns `null`. Otherwise it returns an error code:
   /// - **invalid-database**: When the given database is not valid/corrupted.
@@ -148,8 +155,28 @@ class DatabaseService {
     await db.execute('ATTACH DATABASE ? AS backup_db', [dbFile.path]);
 
     try {
-      await db.execute('''
-          INSERT OR IGNORE INTO $tableName (
+      await db.transaction((t) async {
+        final conflicts = await t.rawQuery(
+          '''
+          SELECT backup.*
+          FROM backup_db.$tableName AS backup
+          INNER JOIN $tableName as local
+            ON backup.${colNames.id} = local.${colNames.id}
+          WHERE backup.${colNames.createdAt} != local.${colNames.createdAt}
+          ''',
+        );
+
+        for (final record in conflicts) {
+          record[colNames.id] = const Uuid().v4();
+          await t.insert(
+            tableName,
+            record,
+            conflictAlgorithm: ConflictAlgorithm.ignore,
+          );
+        }
+
+        await t.execute('''
+          INSERT INTO $tableName (
             ${colNames.id},
             ${colNames.title},
             ${colNames.content},
@@ -167,7 +194,18 @@ class DatabaseService {
             ${colNames.createdAt},
             ${colNames.updatedAt}
           FROM backup_db.$tableName
+          ON CONFLICT(${colNames.id}) DO UPDATE SET
+            ${colNames.title} = excluded.${colNames.title},
+            ${colNames.content} = excluded.${colNames.content},
+            ${colNames.type} = excluded.${colNames.type},
+            ${colNames.claimStatus} = excluded.${colNames.claimStatus},
+            ${colNames.createdAt} = excluded.${colNames.createdAt},
+            ${colNames.updatedAt} = excluded.${colNames.updatedAt}
+          WHERE 
+            excluded.${colNames.createdAt} = $tableName.${colNames.createdAt}
+            and excluded.${colNames.updatedAt} > $tableName.${colNames.updatedAt}
         ''');
+      });
 
       return null;
     } catch (e) {
