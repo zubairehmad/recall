@@ -5,7 +5,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 // ignore: depend_on_referenced_packages
 import 'package:http/http.dart' as http;
 
-import '../services/shared_pref_service.dart';
+import '../../../core/services/shared_pref_service.dart';
 import '../services/google_drive_service.dart';
 import '../../information/services/database_service.dart';
 import '../../information/providers/information_provider.dart';

@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SharedPrefService {
@@ -18,11 +19,20 @@ class SharedPrefService {
     );
   }
 
+  static Future<void> setThemeMode(ThemeMode mode) async {
+    await _sharedPref.setString('themeMode', mode.name);
+  }
+
   static DateTime? getLastBackupRestored() {
     final millisecondsSinceEpoch = _sharedPref.getInt('lastBackupRestored');
 
     return millisecondsSinceEpoch == null
         ? null
         : DateTime.fromMillisecondsSinceEpoch(millisecondsSinceEpoch);
+  }
+
+  static ThemeMode? getThemeMode() {
+    final name = _sharedPref.getString('themeMode');
+    return name == null ? null : ThemeMode.values.byName(name);
   }
 }
