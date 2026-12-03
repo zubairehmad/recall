@@ -25,6 +25,10 @@ class InformationCounts {
       notes: notes,
     );
   }
+
+  void reset() {
+    facts = tips = notes = claims = 0;
+  }
 }
 
 class ClaimCounts {
@@ -50,6 +54,10 @@ class ClaimCounts {
       disputed: disputed,
       incorrect: incorrect,
     );
+  }
+
+  void reset() {
+    unreviewed = verified = disputed = incorrect = 0;
   }
 }
 
@@ -126,6 +134,9 @@ class InformationStatsProvider with ChangeNotifier {
   }
 
   void initialize(List<Information> information) {
+    _counts.reset();
+    _claimCnts.reset();
+
     for (final info in information) {
       _setCnt(info.type, _getCnt(info.type) + 1);
 

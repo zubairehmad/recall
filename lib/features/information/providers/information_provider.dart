@@ -66,13 +66,13 @@ class InformationFilter {
 }
 
 class InformationProvider with ChangeNotifier {
-  late final List<Information> _information;
+  late List<Information> _information;
   final InformationStatsProvider _statsProvider;
   InformationFilter _filter = const InformationFilter();
   bool _initialized = false;
 
   InformationProvider(this._statsProvider) {
-    _initialize();
+    initialize();
   }
 
   List<Information> get informationList =>
@@ -122,14 +122,17 @@ class InformationProvider with ChangeNotifier {
       return true;
     }).toList();
 
-    if (_filter.sortOrder == InformationSortOrder.newestFirst) {
-      filtered = filtered.reversed.toList();
-    }
+    filtered = filtered.sorted(
+      (a, b) => switch (_filter.sortOrder) {
+        InformationSortOrder.newestFirst => b.createdAt.compareTo(a.createdAt),
+        InformationSortOrder.oldestFirst => a.createdAt.compareTo(b.createdAt),
+      },
+    );
 
     return filtered;
   }
 
-  Future<void> _initialize() async {
+  Future<void> initialize() async {
     _information = await InformationRepository.getAll();
     _statsProvider.initialize(_information);
     _initialized = true;
