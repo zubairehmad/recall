@@ -5,6 +5,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 // ignore: depend_on_referenced_packages
 import 'package:http/http.dart' as http;
 
+import '../services/shared_pref_service.dart';
 import '../services/google_drive_service.dart';
 import '../../information/services/database_service.dart';
 import '../../information/providers/information_provider.dart';
@@ -17,6 +18,7 @@ enum BackupRestoreStrategy {
 
 class BackupProvider with ChangeNotifier {
   String? _lastCreatedDate;
+  late String _lastRestoredDate;
   bool _isLoadingLastCreatedDate = false;
   bool _isAuthorizationInProcess = false;
   bool _isUploading = false;
@@ -26,6 +28,7 @@ class BackupProvider with ChangeNotifier {
   GoogleSignInAccount? _user;
 
   String get lastCreatedDate => _lastCreatedDate ?? 'Not loaded yet.';
+  String get lastRestoredDate => _lastRestoredDate;
   bool get isLoadingLastCreatedDate => _isLoadingLastCreatedDate;
   bool get isUploadingBackup => _isUploading;
   bool get isRestoringBackup => _isRestoring;
@@ -37,6 +40,11 @@ class BackupProvider with ChangeNotifier {
   /// This only tracks the authorization process that is explicitly called by
   /// using the [ensureAuthorized] method of this provider class.
   bool get isAuthorizationInProcess => _isAuthorizationInProcess;
+
+  BackupProvider() {
+    final date = SharedPrefService.getLastBackupRestored();
+    _lastRestoredDate = date == null ? 'Never' : DateFormatter.formatDate(date);
+  }
 
   void updateAuthUser(GoogleSignInAccount? newUser) {
     if (_user?.id == newUser?.id) return;
@@ -229,6 +237,10 @@ class BackupProvider with ChangeNotifier {
 
       // re-initialize with new database
       await infoProvider.initialize();
+
+      final now = DateTime.now();
+      await SharedPrefService.setLastBackupRestored(now);
+      _lastRestoredDate = DateFormatter.formatDate(now);
 
       return null;
     } on SocketException {

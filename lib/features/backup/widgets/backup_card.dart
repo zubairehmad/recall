@@ -288,7 +288,7 @@ class BackupCard extends StatelessWidget {
               ] else ...[
                 Row(
                   children: [
-                    const Icon(Icons.cloud_outlined),
+                    const Icon(Icons.cloud_upload_outlined),
                     const SizedBox(width: 8),
                     Text(
                       'Last backup: $lastBackupTxt',
@@ -312,7 +312,7 @@ class BackupCard extends StatelessWidget {
                       ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 8),
                 SizedBox(
                   width: double.infinity,
                   child: backup.isUploadingBackup
@@ -329,6 +329,17 @@ class BackupCard extends StatelessWidget {
                           icon: const Icon(Icons.cloud_upload_outlined),
                           label: const Text('Create backup'),
                         ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    const Icon(Icons.cloud_download_outlined),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Last restored: ${backup.lastRestoredDate}',
+                      style: textTheme.bodySmall,
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 SizedBox(

@@ -7,6 +7,7 @@ import 'package:sqflite_common_ffi/sqflite_common_ffi.dart';
 import 'core/config/google_config.dart';
 import 'features/information/services/database_service.dart';
 import 'features/backup/services/google_sign_in_service.dart';
+import 'features/backup/services/shared_pref_service.dart';
 import 'app.dart';
 
 void main() async {
@@ -22,6 +23,7 @@ void main() async {
   await dotenv.load();
 
   await DatabaseService.init();
+  await SharedPrefService.initialize();
   await GoogleSignInService.initialize(GoogleConfig.serverClientId);
 
   runApp(const MyApp());

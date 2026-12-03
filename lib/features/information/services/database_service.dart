@@ -194,6 +194,7 @@ class DatabaseService {
             ${colNames.createdAt},
             ${colNames.updatedAt}
           FROM backup_db.$tableName
+          WHERE 1
           ON CONFLICT(${colNames.id}) DO UPDATE SET
             ${colNames.title} = excluded.${colNames.title},
             ${colNames.content} = excluded.${colNames.content},
