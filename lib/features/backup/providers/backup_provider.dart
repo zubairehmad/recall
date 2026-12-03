@@ -21,6 +21,7 @@ class BackupProvider with ChangeNotifier {
   bool _isAuthorizationInProcess = false;
   bool _isUploading = false;
   bool _isRestoring = false;
+  bool _backupExists = false;
 
   GoogleSignInAccount? _user;
 
@@ -31,14 +32,11 @@ class BackupProvider with ChangeNotifier {
   bool get allowReloadLastCreatedDate =>
       !_isLoadingLastCreatedDate && GoogleDriveService.isAuthorized;
   bool get isAuthorized => GoogleDriveService.isAuthorized;
+  bool get backupExists => _backupExists;
 
   /// This only tracks the authorization process that is explicitly called by
   /// using the [ensureAuthorized] method of this provider class.
   bool get isAuthorizationInProcess => _isAuthorizationInProcess;
-
-  /// This doesn't ensure that the backup always exist. If the last backup created date
-  /// isn't loaded yet, then it will say that no backup exists.
-  bool get backupExists => _lastCreatedDate != 'Never';
 
   void updateAuthUser(GoogleSignInAccount? newUser) {
     if (_user?.id == newUser?.id) return;
@@ -62,6 +60,7 @@ class BackupProvider with ChangeNotifier {
       await loadLastBackupCreatedDate();
     } else {
       _lastCreatedDate = 'Permisssion not granted.';
+      _backupExists = false;
       notifyListeners();
     }
   }
@@ -91,9 +90,15 @@ class BackupProvider with ChangeNotifier {
 
     try {
       final date = await GoogleDriveService.lastBackupCreatedDate();
-      _lastCreatedDate = date == null
-          ? 'Never'
-          : DateFormatter.formatDate(date);
+
+      if (date == null) {
+        _lastCreatedDate = 'Never';
+        _backupExists = false;
+      } else {
+        _lastCreatedDate = DateFormatter.formatDate(date);
+        _backupExists = true;
+      }
+
       return null;
     } on SocketException {
       return 'network-error';
@@ -138,6 +143,7 @@ class BackupProvider with ChangeNotifier {
       final path = await DatabaseService.dbPath;
       await GoogleDriveService.uploadBackup(File(path));
       _lastCreatedDate = DateFormatter.formatDate(DateTime.now());
+      _backupExists = true;
 
       return null;
     } on SocketException {
@@ -204,6 +210,7 @@ class BackupProvider with ChangeNotifier {
       if (dbFile == null) {
         if (_lastCreatedDate != 'Never') {
           _lastCreatedDate = 'Never';
+          _backupExists = false;
           notifyListeners();
         }
         return 'no-backup-exists';
