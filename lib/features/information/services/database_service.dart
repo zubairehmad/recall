@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/rendering.dart';
 import 'package:sqflite/sqflite.dart';
 
 typedef ColumnNames = ({
@@ -13,7 +16,7 @@ typedef ColumnNames = ({
 class DatabaseService {
   DatabaseService._();
 
-  static late final Database _db;
+  static late Database _db;
   static const _dbName = 'recall_data.db';
   static const _dbVersion = 1;
 
@@ -52,5 +55,22 @@ class DatabaseService {
         ''');
       },
     );
+  }
+
+  /// Replaces the current db file with given db file.
+  static Future<bool> replaceDatabase(File newDbFile) async {
+    await _db.close();
+
+    try {
+      await newDbFile.copy(await dbPath);
+      return true;
+    } catch (e) {
+      debugPrint(
+        'An exception occured while replacing db file: ${e.toString()}',
+      );
+      return false;
+    } finally {
+      _db = await openDatabase(_dbName);
+    }
   }
 }

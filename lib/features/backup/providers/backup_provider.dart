@@ -9,17 +9,24 @@ import '../services/google_drive_service.dart';
 import '../../information/services/database_service.dart';
 import '../../../core/utils/date_formatter.dart';
 
+enum BackupRestoreStrategy {
+  replace,
+  merge,
+}
+
 class BackupProvider with ChangeNotifier {
   String? _lastCreatedDate;
   bool _isLoadingLastCreatedDate = false;
   bool _isAuthorizationInProcess = false;
   bool _isUploading = false;
+  bool _isRestoring = false;
 
   GoogleSignInAccount? _user;
 
   String get lastCreatedDate => _lastCreatedDate ?? 'Not loaded yet.';
   bool get isLoadingLastCreatedDate => _isLoadingLastCreatedDate;
   bool get isUploadingBackup => _isUploading;
+  bool get isRestoringBackup => _isRestoring;
   bool get allowReloadLastCreatedDate =>
       !_isLoadingLastCreatedDate && GoogleDriveService.isAuthorized;
   bool get isAuthorized => GoogleDriveService.isAuthorized;
@@ -145,6 +152,73 @@ class BackupProvider with ChangeNotifier {
       debugPrint('Failed to created backup: ${e.toString()}');
     } finally {
       _isUploading = false;
+      notifyListeners();
+    }
+
+    return 'unknown-error';
+  }
+
+  /// Attempts to restore the backup.
+  ///
+  /// In case of success, it returns `null`. If a restoration is already in progress
+  /// then this method also returns `null`.
+  ///
+  /// Returns following error codes in case of failure:
+  /// - **no-backup-exists**: When there is no backup present.
+  /// - **restore-failed**: When the backup restoration fails due to db-related error.
+  /// - **network-error**: When there is an internet/connectivity issue.
+  /// - **authorization-expired**: When the current authorization tokens are expired/invalidated.
+  Future<String?> restoreBackup(BackupRestoreStrategy strategy) async {
+    if (_isRestoring) return null;
+
+    _isRestoring = true;
+    notifyListeners();
+
+    final dbPath = await DatabaseService.dbPath;
+    final backupDbDir = File(dbPath).parent;
+    final backupDbName = "recall_restore.db";
+
+    void cleanupRestore() {
+      try {
+        final dbFile = File("${backupDbDir.path}/$backupDbName");
+        if (dbFile.existsSync()) {
+          dbFile.deleteSync();
+        }
+      } catch (e) {
+        debugPrint('Cleanup failed : ${e.toString()}');
+      }
+    }
+
+    try {
+      final dbFile = await GoogleDriveService.downloadBackup(
+        dir: backupDbDir,
+        fileName: backupDbName,
+      );
+
+      if (dbFile == null) {
+        if (_lastCreatedDate != 'Never') {
+          _lastCreatedDate = 'Never';
+          notifyListeners();
+        }
+        return 'no-backup-exists';
+      }
+
+      final successful = await DatabaseService.replaceDatabase(dbFile);
+
+      return successful ? null : 'restore-failed';
+    } on SocketException {
+      return 'network-error';
+    } on http.ClientException {
+      return 'network-error';
+    } on TlsException {
+      return 'network-error';
+    } on AuthorizationExpiredException {
+      return 'authorization-expired';
+    } catch (e) {
+      debugPrint('Failed to restore backup: ${e.toString()}');
+    } finally {
+      cleanupRestore();
+      _isRestoring = false;
       notifyListeners();
     }
 
