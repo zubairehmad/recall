@@ -123,6 +123,9 @@ class BackupCard extends StatelessWidget {
       case 'no-backup-exists':
         msg = 'Cannot restore backup because no backup exists.';
         break;
+      case 'corrupt-backup':
+        msg = 'Cannot restore backup because the backup file is corrupted.';
+        break;
       case 'restore-failed':
         msg = 'Failed to restore backup because of database related issue.';
         break;

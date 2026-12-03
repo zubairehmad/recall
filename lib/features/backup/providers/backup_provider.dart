@@ -166,6 +166,7 @@ class BackupProvider with ChangeNotifier {
   ///
   /// Returns following error codes in case of failure:
   /// - **no-backup-exists**: When there is no backup present.
+  /// - **corrupt-backup**: When the backup is corrupted.
   /// - **restore-failed**: When the backup restoration fails due to db-related error.
   /// - **network-error**: When there is an internet/connectivity issue.
   /// - **authorization-expired**: When the current authorization tokens are expired/invalidated.
@@ -207,11 +208,13 @@ class BackupProvider with ChangeNotifier {
         }
         return 'no-backup-exists';
       }
-      if (!(await DatabaseService.replaceDatabase(dbFile))) {
-        return 'restore-failed';
+
+      final res = await DatabaseService.replaceDatabase(dbFile);
+      if (res != null) {
+        return res == 'invalid-database' ? 'corrupt-backup' : 'restore-failed';
       }
 
-      // re-initialize with new database  
+      // re-initialize with new database
       await infoProvider.initialize();
 
       return null;

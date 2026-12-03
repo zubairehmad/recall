@@ -57,18 +57,77 @@ class DatabaseService {
     );
   }
 
+  static Future<bool> isValidDatabase(File dbFile) async {
+    if (!dbFile.existsSync() || dbFile.lengthSync() == 0) return false;
+
+    Database? tempDb;
+
+    try {
+      tempDb = await openDatabase(
+        dbFile.path,
+        readOnly: true,
+      );
+
+      final integrityCheck = await tempDb.rawQuery('PRAGMA integrity_check');
+
+      if (integrityCheck.length != 1 ||
+          integrityCheck.first.values.first != 'ok') {
+        return false;
+      }
+
+      final tables = await tempDb.rawQuery(
+        '''
+      SELECT name
+      FROM sqlite_master
+      WHERE type = 'table'
+        AND name = ?
+      ''',
+        [tableName],
+      );
+      if (tables.isEmpty) return false;
+
+      final columns = await tempDb.rawQuery('PRAGMA table_info($tableName)');
+      final columnNames = columns
+          .map((column) => column['name'] as String)
+          .toSet();
+
+      return columnNames.containsAll([
+        colNames.id,
+        colNames.title,
+        colNames.content,
+        colNames.type,
+        colNames.claimStatus,
+        colNames.createdAt,
+        colNames.updatedAt,
+      ]);
+    } catch (e) {
+      debugPrint('Database validation failed: $e');
+      return false;
+    } finally {
+      await tempDb?.close();
+    }
+  }
+
   /// Replaces the current db file with given db file.
-  static Future<bool> replaceDatabase(File newDbFile) async {
+  ///
+  /// Returns `null` on success, otherwise, it can return follow error codes:
+  /// - **invalid-database**: When the given database file is invalid.
+  /// - **replacement-error**: When an error occurs while copying.
+  static Future<String?> replaceDatabase(File newDbFile) async {
+    if (!(await isValidDatabase(newDbFile))) {
+      return 'invalid-database';
+    }
+
     await _db.close();
 
     try {
       await newDbFile.copy(await dbPath);
-      return true;
+      return null;
     } catch (e) {
       debugPrint(
         'An exception occured while replacing db file: ${e.toString()}',
       );
-      return false;
+      return 'replacement-error';
     } finally {
       _db = await openDatabase(_dbName);
     }
