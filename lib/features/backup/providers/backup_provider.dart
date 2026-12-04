@@ -29,7 +29,7 @@ enum BackupErrorCode {
 
 class BackupProvider with ChangeNotifier {
   String? _lastCreatedDate;
-  late String _lastRestoredDate;
+  String _lastRestoredDate = 'Never';
   bool _isLoadingLastCreatedDate = false;
   bool _isAuthorizationInProcess = false;
   bool _isUploading = false;
@@ -52,11 +52,6 @@ class BackupProvider with ChangeNotifier {
   /// using the [ensureAuthorized] method of this provider class.
   bool get isAuthorizationInProcess => _isAuthorizationInProcess;
 
-  BackupProvider() {
-    final date = SharedPrefService.getLastBackupRestored();
-    _lastRestoredDate = date == null ? 'Never' : DateFormatter.formatDate(date);
-  }
-
   void updateAuthUser(GoogleSignInAccount? newUser) {
     if (_user?.id == newUser?.id) return;
 
@@ -75,10 +70,16 @@ class BackupProvider with ChangeNotifier {
   Future<void> _handleUserChange(GoogleSignInAccount newUser) async {
     final isAuthorized = await GoogleDriveService.initWithAccount(newUser);
 
+    final lastRestored = SharedPrefService.getLastBackupRestored(newUser.id);
+    _lastRestoredDate = lastRestored == null
+        ? 'Never'
+        : DateFormatter.formatDate(lastRestored);
+
     if (isAuthorized) {
       await loadLastBackupCreatedDate();
     } else {
       _lastCreatedDate = 'Permisssion not granted.';
+      _lastRestoredDate = 'Never';
       _backupExists = false;
       notifyListeners();
     }
@@ -288,7 +289,11 @@ class BackupProvider with ChangeNotifier {
       await infoProvider.initialize();
 
       final now = DateTime.now();
-      await SharedPrefService.setLastBackupRestored(now);
+      await SharedPrefService.setLastBackupRestored(
+        accId: _user!.id,
+        lastBackupRestored: now,
+        clearOthers: strategy == BackupRestoreStrategy.replace,
+      );
       _lastRestoredDate = DateFormatter.formatDate(now);
     } on BackupProviderException {
       rethrow;
