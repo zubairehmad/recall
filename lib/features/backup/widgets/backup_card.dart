@@ -10,218 +10,6 @@ import '../../../core/widgets/confirmation_dialog.dart';
 class BackupCard extends StatelessWidget {
   const BackupCard({super.key});
 
-  Future<void> _handleCreateBackup(
-    BuildContext context,
-    BackupProvider backup,
-  ) async {
-    if (backup.backupExists) {
-      final proceed = await showConfirmationDialog(
-        context: context,
-        title: 'Create new backup?',
-        bodyText:
-            'Do you want to create a new backup? This will overwrite any previous backup data.',
-      );
-
-      if (!proceed) return;
-    }
-
-    final retCode = await backup.uploadBackup();
-
-    late String msg;
-
-    switch (retCode) {
-      case null:
-        msg = 'Backup created successfully!';
-        break;
-      case 'not-authorized':
-        msg = 'Google drive permissions are required to create the backup.';
-        break;
-      case 'authorization-expired':
-        msg =
-            "Token's expired. You will have to authorize the app again to access Google Drive.";
-        break;
-      case 'network-error':
-        msg = 'Failed to create backup. Please check your internet connection.';
-        break;
-      default:
-        msg = 'Unexpected error occured. Failed to create backup.';
-    }
-
-    AppScaffoldMessenger.showMessage(msg);
-  }
-
-  Future<void> _handleLoadLastCreatedDate(BackupProvider backup) async {
-    final retCode = await backup.loadLastBackupCreatedDate();
-
-    late String msg;
-
-    switch (retCode) {
-      case 'not-authorized':
-        msg = 'Google drive permissions are required to create the backup.';
-        break;
-      case 'authorization-expired':
-        msg =
-            "Token's expired. You will have to authorize the app again to access Google Drive.";
-        break;
-      case 'network-error':
-        msg = 'Please check your internet connection.';
-        break;
-      default:
-        msg =
-            'An unexpected error occured. Failed to refresh last backup created date.';
-    }
-
-    if (retCode != null) {
-      AppScaffoldMessenger.showMessage(msg);
-    }
-  }
-
-  Future<void> _handleAuthorization(BackupProvider backup) async {
-    final retCode = await backup.ensureAuthorized();
-
-    if (retCode == null) {
-      AppScaffoldMessenger.showMessage(
-        'Google Drive authorized successfully!',
-      );
-      return;
-    }
-
-    late String msg;
-
-    switch (retCode) {
-      case 'process-interrupted':
-        msg = 'Authorization was cancelled or interrupted.';
-        break;
-      case 'network-error':
-        msg = 'Please check your internet connection and try again.';
-        break;
-      case 'authorization-expired':
-        msg = 'Google Drive authorization expired. Please try again.';
-        break;
-      default:
-        msg = 'An unexpected error occurred during authorization.';
-    }
-
-    AppScaffoldMessenger.showMessage(msg);
-  }
-
-  Future<BackupRestoreStrategy?> _showStrategySelectionDialog(
-    BuildContext context,
-  ) {
-    return showDialog<BackupRestoreStrategy>(
-      context: context,
-      builder: (ctx) {
-        var selectedStrategy = BackupRestoreStrategy.merge;
-        final textTheme = Theme.of(ctx).textTheme;
-
-        return StatefulBuilder(
-          builder: (ctx, setState) {
-            return AlertDialog(
-              title: const Text('Restore backup'),
-              contentPadding: const EdgeInsets.symmetric(vertical: 8),
-              content: RadioGroup(
-                onChanged: (value) {
-                  setState(() => selectedStrategy = value!);
-                },
-                groupValue: selectedStrategy,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    RadioListTile(
-                      title: const Text(
-                        'Merge',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      subtitle: Text(
-                        'Add backup data while preserving existing data.',
-                        style: textTheme.bodySmall,
-                      ),
-                      value: BackupRestoreStrategy.merge,
-                    ),
-                    RadioListTile(
-                      title: const Text(
-                        'Replace',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      subtitle: Text(
-                        'Replace all current data with backup data.',
-                        style: textTheme.bodySmall,
-                      ),
-                      value: BackupRestoreStrategy.replace,
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Cancel'),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(ctx, selectedStrategy),
-                  child: const Text('Restore'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Future<void> _handleRestoreBackup(
-    BuildContext context,
-    BackupProvider backup,
-  ) async {
-    final strategy = await _showStrategySelectionDialog(context);
-    if (strategy == null || !context.mounted) return;
-
-    if (strategy == BackupRestoreStrategy.replace) {
-      final ok = await showConfirmationDialog(
-        context: context,
-        bodyText:
-            'It will replace your current data with the backup data.\n'
-            'This action cannot be undone.',
-        confirmText: 'Proceed',
-      );
-
-      if (!ok || !context.mounted) return;
-    }
-
-    final retCode = await backup.restoreBackup(
-      strategy: strategy,
-      infoProvider: context.read<InformationProvider>(),
-    );
-
-    late String msg;
-
-    switch (retCode) {
-      case null:
-        msg = 'Backup restored successfully!';
-        break;
-      case 'no-backup-exists':
-        msg = 'Cannot restore backup because no backup exists.';
-        break;
-      case 'corrupt-backup':
-        msg = 'Cannot restore backup because the backup file is corrupted.';
-        break;
-      case 'restore-failed':
-        msg = 'Failed to restore backup because of database related issue.';
-        break;
-      case 'network-error':
-        msg =
-            'Failed to restore backup. Please check your internet connection and try again.';
-        break;
-      case 'authorization-expired':
-        msg = 'Google Drive authorization expired. Please try again.';
-        break;
-      default:
-        msg = 'An unexpected error occurred while restoring backup.';
-    }
-
-    AppScaffoldMessenger.showMessage(msg);
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -380,5 +168,139 @@ class BackupCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _handleCreateBackup(
+    BuildContext context,
+    BackupProvider backup,
+  ) async {
+    if (backup.backupExists) {
+      final proceed = await showConfirmationDialog(
+        context: context,
+        title: 'Create new backup?',
+        bodyText:
+            'Do you want to create a new backup? This will overwrite any previous backup data.',
+      );
+
+      if (!proceed) return;
+    }
+
+    try {
+      await backup.uploadBackup();
+      AppScaffoldMessenger.showMessage('Backup created successfully!');
+    } on BackupProviderException catch (e) {
+      AppScaffoldMessenger.showMessage(e.message);
+    }
+  }
+
+  Future<void> _handleLoadLastCreatedDate(BackupProvider backup) async {
+    try {
+      await backup.loadLastBackupCreatedDate();
+    } on BackupProviderException catch (e) {
+      AppScaffoldMessenger.showMessage(e.message);
+    }
+  }
+
+  Future<void> _handleAuthorization(BackupProvider backup) async {
+    try {
+      await backup.ensureAuthorized();
+      AppScaffoldMessenger.showMessage('Google Drive authorized successfully!');
+    } on BackupProviderException catch (e) {
+      AppScaffoldMessenger.showMessage(e.message);
+    }
+  }
+
+  Future<BackupRestoreStrategy?> _showStrategySelectionDialog(
+    BuildContext context,
+  ) {
+    return showDialog<BackupRestoreStrategy>(
+      context: context,
+      builder: (ctx) {
+        var selectedStrategy = BackupRestoreStrategy.merge;
+        final textTheme = Theme.of(ctx).textTheme;
+
+        return StatefulBuilder(
+          builder: (ctx, setState) {
+            return AlertDialog(
+              title: const Text('Restore backup'),
+              contentPadding: const EdgeInsets.symmetric(vertical: 8),
+              content: RadioGroup(
+                onChanged: (value) {
+                  setState(() => selectedStrategy = value!);
+                },
+                groupValue: selectedStrategy,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    RadioListTile(
+                      title: const Text(
+                        'Merge',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      subtitle: Text(
+                        'Add backup data while preserving existing data.',
+                        style: textTheme.bodySmall,
+                      ),
+                      value: BackupRestoreStrategy.merge,
+                    ),
+                    RadioListTile(
+                      title: const Text(
+                        'Replace',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      subtitle: Text(
+                        'Replace all current data with backup data.',
+                        style: textTheme.bodySmall,
+                      ),
+                      value: BackupRestoreStrategy.replace,
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(ctx, selectedStrategy),
+                  child: const Text('Restore'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _handleRestoreBackup(
+    BuildContext context,
+    BackupProvider backup,
+  ) async {
+    final strategy = await _showStrategySelectionDialog(context);
+    if (strategy == null || !context.mounted) return;
+
+    if (strategy == BackupRestoreStrategy.replace) {
+      final ok = await showConfirmationDialog(
+        context: context,
+        bodyText:
+            'It will replace your current data with the backup data.\n'
+            'This action cannot be undone.',
+        confirmText: 'Proceed',
+      );
+
+      if (!ok || !context.mounted) return;
+    }
+
+    try {
+      await backup.restoreBackup(
+        strategy: strategy,
+        infoProvider: context.read<InformationProvider>(),
+      );
+      AppScaffoldMessenger.showMessage('Backup restored successfully!');
+    } on BackupProviderException catch (e) {
+      AppScaffoldMessenger.showMessage(e.message);
+    }
   }
 }

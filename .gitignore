@@ -1,9 +1,6 @@
 # Environment-specific configurations
 .env
 
-# the directory where its storing sqlite db on my dev machine 
-Directory: '/
-
 web/
 windows/
 linux/

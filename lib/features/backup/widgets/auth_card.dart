@@ -18,31 +18,19 @@ class AuthCard extends StatelessWidget {
     );
 
     if (ok) {
-      await auth.signOut();
+      try {
+        await auth.signOut();
+      } on AuthProviderException catch (e) {
+        AppScaffoldMessenger.showMessage(e.message);
+      }
     }
   }
 
   Future<void> _handleSignIn(BuildContext context, AuthProvider auth) async {
-    final code = await auth.signIn();
-
-    late String errorText;
-
-    switch (code) {
-      case AuthErrorCode.cancelled:
-        errorText = 'Sign-in cancelled.';
-        break;
-      case AuthErrorCode.network:
-        errorText = 'Please check your internet connection.';
-        break;
-      case AuthErrorCode.interrupted:
-        errorText = 'Sign-in process interupted.';
-        break;
-      default:
-        errorText = 'An unexpected error occured.';
-    }
-
-    if (code != null) {
-      AppScaffoldMessenger.showMessage(errorText);
+    try {
+      await auth.signIn();
+    } on AuthProviderException catch (e) {
+      AppScaffoldMessenger.showMessage(e.message);
     }
   }
 
@@ -69,7 +57,7 @@ class AuthCard extends StatelessWidget {
                 child: user?.photoUrl != null
                     ? FadeInImage.assetNetwork(
                         placeholder: AppAssets.profileImg,
-                        image: auth.user!.photoUrl!,
+                        image: user!.photoUrl!,
                         width: 70,
                         height: 70,
                         fit: BoxFit.cover,
