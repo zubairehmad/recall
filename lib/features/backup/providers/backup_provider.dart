@@ -16,6 +16,17 @@ enum BackupRestoreStrategy {
   merge,
 }
 
+enum BackupErrorCode {
+  notAuthorized,
+  authorizationExpired,
+  authorizationInterrupted,
+  noBackup,
+  corruptBackup,
+  restoreFailed,
+  networkError,
+  unknownError,
+}
+
 class BackupProvider with ChangeNotifier {
   String? _lastCreatedDate;
   late String _lastRestoredDate;
@@ -75,19 +86,22 @@ class BackupProvider with ChangeNotifier {
 
   /// Attempts to load the last backup created date.
   ///
-  /// Returns `null` if successful, otherwise an error code is returned. If last backup
-  /// date is already being loaded/refreshed, this returns `null`.
+  /// If last backup date is already being loaded/refreshed, this returns without
+  /// throwing any exception.
   ///
-  /// Following error codes can be returned:
-  /// - **not-authorized**: When the app has no permission to access user's google drive.
-  /// - **authorization-expired**: When the current authorization tokens are expired/invalidated.
-  /// - **network-error**: When there is an internet/connectivity issue.
-  /// - **unknown-error**: When an unexpected error occurs.
-  Future<String?> loadLastBackupCreatedDate() async {
-    if (_isLoadingLastCreatedDate) return null;
+  /// [BackupProviderException] is thrown in case of error with follow error codes:
+  /// - **notAuthorized**: When the app has no permission to access user's google drive.
+  /// - **authorizationExpired**: When the current authorization tokens are expired/invalidated.
+  /// - **networkError**: When there is an internet/connectivity issue.
+  /// - **unknownError**: When an unexpected error occurs.
+  Future<void> loadLastBackupCreatedDate() async {
+    if (_isLoadingLastCreatedDate) return;
 
     if (!GoogleDriveService.isAuthorized) {
-      return 'not-authorized';
+      throw BackupProviderException(
+        BackupErrorCode.notAuthorized,
+        'Google drive permissions are required to load last backup created date.',
+      );
     }
 
     final prevValue = _lastCreatedDate;
@@ -106,97 +120,115 @@ class BackupProvider with ChangeNotifier {
         _lastCreatedDate = DateFormatter.formatDate(date);
         _backupExists = true;
       }
-
-      return null;
-    } on SocketException {
-      return 'network-error';
-    } on http.ClientException {
-      return 'network-error';
-    } on TlsException {
-      return 'network-error';
     } on AuthorizationExpiredException {
-      _lastCreatedDate = _lastCreatedDate ?? 'Permisssion not granted.';
-      return 'authorization-expired';
+      _lastCreatedDate = prevValue ?? 'Permisssion not granted.';
+      throw BackupProviderException(
+        BackupErrorCode.authorizationExpired,
+        "Google drive authorization expired. You'll have to authorize the app again.",
+      );
     } catch (e) {
+      if (e is SocketException ||
+          e is http.ClientException ||
+          e is TlsException) {
+        throw BackupProviderException(
+          BackupErrorCode.networkError,
+          "Failed to load last backup created date because of internet connectivity issue.",
+        );
+      }
       debugPrint('Failed to load last backup created date: ${e.toString()}');
+
+      throw BackupProviderException(
+        BackupErrorCode.unknownError,
+        "An unexpected error occurred. Failed to load last backup created date.",
+      );
     } finally {
       _lastCreatedDate = _lastCreatedDate ?? prevValue;
       _isLoadingLastCreatedDate = false;
       notifyListeners();
     }
-
-    return 'unknown-error';
   }
 
   /// Attempts to create/overwrite the backup.
   ///
-  /// It returns `null` on success. If an upload is already in progress, it also returns
-  /// `null`.
+  /// If an upload is already in progress, it returns without throwing any exception.
   ///
-  /// In case of failure, following error codes can be returned:
-  /// - **not-authorized**: When the app has no permission to access user's google drive.
-  /// - **authorization-expired**: When the current authorization tokens are expired/invalidated.
-  /// - **network-error**: When there is an internet/connectivity issue.
-  /// - **unknown-error**: When an unexpected error occurs.
-  Future<String?> uploadBackup() async {
-    if (_isUploading) return null;
+  /// [BackupProviderException] is thrown in case of error with follow error codes:
+  /// - **notAuthorized**: When the app has no permission to access user's google drive.
+  /// - **authorizationExpired**: When the current authorization tokens are expired/invalidated.
+  /// - **networkError**: When there is an internet/connectivity issue.
+  /// - **unknownError**: When an unexpected error occurs.
+  Future<void> uploadBackup() async {
+    if (_isUploading) return;
 
     _isUploading = true;
     notifyListeners();
 
     try {
       final isAuthorized = await GoogleDriveService.ensureAuthorized();
-      if (!isAuthorized) return 'not-authorized';
+      if (!isAuthorized) {
+        throw BackupProviderException(
+          BackupErrorCode.notAuthorized,
+          'The app lacks the permissions to create backup on your google drive.',
+        );
+      }
 
       final path = await DatabaseService.dbPath;
       await GoogleDriveService.uploadBackup(File(path));
-      _lastCreatedDate = DateFormatter.formatDate(DateTime.now());
       _backupExists = true;
-
-      return null;
-    } on SocketException {
-      return 'network-error';
-    } on http.ClientException {
-      return 'network-error';
-    } on TlsException {
-      return 'network-error';
+      _lastCreatedDate = DateFormatter.formatDate(DateTime.now());
+    } on BackupProviderException {
+      rethrow;
     } on AuthorizationExpiredException {
       _lastCreatedDate = _lastCreatedDate ?? 'Permisssion not granted.';
-      return 'authorization-expired';
+      throw BackupProviderException(
+        BackupErrorCode.authorizationExpired,
+        "Google drive authorization expired. You'll have to authorize the app again.",
+      );
     } catch (e) {
-      debugPrint('Failed to created backup: ${e.toString()}');
+      if (e is SocketException ||
+          e is http.ClientException ||
+          e is TlsException) {
+        throw BackupProviderException(
+          BackupErrorCode.networkError,
+          'Failed to upload backup. Please check your internet connection.',
+        );
+      }
+
+      debugPrint('Failed to upload backup: ${e.toString()}');
+
+      throw BackupProviderException(
+        BackupErrorCode.unknownError,
+        'Unexpected error occurred. Failed to upload the backup.',
+      );
     } finally {
       _isUploading = false;
       notifyListeners();
     }
-
-    return 'unknown-error';
   }
 
   /// Attempts to restore the backup.
   ///
-  /// In case of success, it returns `null`. If a restoration is already in progress
-  /// then this method also returns `null`.
+  /// If a restoration is already in progress then it returns without any error.
   ///
-  /// Returns following error codes in case of failure:
-  /// - **no-backup-exists**: When there is no backup present.
-  /// - **corrupt-backup**: When the backup is corrupted.
-  /// - **restore-failed**: When the backup restoration fails due to db-related error.
-  /// - **network-error**: When there is an internet/connectivity issue.
-  /// - **authorization-expired**: When the current authorization tokens are expired/invalidated.
-  /// - **unknown-error**: When an unexpected error occurs.
-  Future<String?> restoreBackup({
+  /// [BackupProviderException] is thrown in case of error with follow error codes:
+  /// - **noBackup**: When there is no backup present.
+  /// - **corruptBackup**: When the backup is corrupted.
+  /// - **restoreFailed**: When the backup restoration fails due to db-related error.
+  /// - **networkError**: When there is an internet/connectivity issue.
+  /// - **authorizationExpired**: When the current authorization tokens are expired/invalidated.
+  /// - **unknownError**: When an unexpected error occurs.
+  Future<void> restoreBackup({
     required BackupRestoreStrategy strategy,
     required InformationProvider infoProvider,
   }) async {
-    if (_isRestoring) return null;
+    if (_isRestoring) return;
 
     _isRestoring = true;
     notifyListeners();
 
-    final dbPath = await DatabaseService.dbPath;
-    final backupDbDir = File(dbPath).parent;
-    final backupDbName = "recall_restore.db";
+    late final String dbPath;
+    late final Directory backupDbDir;
+    late final String backupDbName;
 
     void cleanupRestore() {
       try {
@@ -210,6 +242,10 @@ class BackupProvider with ChangeNotifier {
     }
 
     try {
+      dbPath = await DatabaseService.dbPath;
+      backupDbDir = File(dbPath).parent;
+      backupDbName = "recall_restore.db";
+
       final dbFile = await GoogleDriveService.downloadBackup(
         dir: backupDbDir,
         fileName: backupDbName,
@@ -221,7 +257,10 @@ class BackupProvider with ChangeNotifier {
           _backupExists = false;
           notifyListeners();
         }
-        return 'no-backup-exists';
+        throw BackupProviderException(
+          BackupErrorCode.noBackup,
+          'No backup file exists on your google drive. Cannot restore backup.',
+        );
       }
 
       final res = await switch (strategy) {
@@ -232,7 +271,17 @@ class BackupProvider with ChangeNotifier {
       };
 
       if (res != null) {
-        return res == 'invalid-database' ? 'corrupt-backup' : 'restore-failed';
+        if (res == 'invalid-database') {
+          throw BackupProviderException(
+            BackupErrorCode.corruptBackup,
+            'The backup file is corrupted. Cannot restore backup.',
+          );
+        } else {
+          throw BackupProviderException(
+            BackupErrorCode.restoreFailed,
+            'An unexpected error related to database occurred while restoring backup.',
+          );
+        }
       }
 
       // re-initialize with new database
@@ -241,40 +290,46 @@ class BackupProvider with ChangeNotifier {
       final now = DateTime.now();
       await SharedPrefService.setLastBackupRestored(now);
       _lastRestoredDate = DateFormatter.formatDate(now);
-
-      return null;
-    } on SocketException {
-      return 'network-error';
-    } on http.ClientException {
-      return 'network-error';
-    } on TlsException {
-      return 'network-error';
+    } on BackupProviderException {
+      rethrow;
     } on AuthorizationExpiredException {
-      return 'authorization-expired';
+      throw BackupProviderException(
+        BackupErrorCode.authorizationExpired,
+        "Google drive authorization expired. You'll have to authorize the app again.",
+      );
     } catch (e) {
+      if (e is SocketException ||
+          e is http.ClientException ||
+          e is TlsException) {
+        throw BackupProviderException(
+          BackupErrorCode.networkError,
+          'Failed to restore backup. Please check your internet connection.',
+        );
+      }
+
       debugPrint('Failed to restore backup: ${e.toString()}');
+
+      throw BackupProviderException(
+        BackupErrorCode.unknownError,
+        'An unexpected error occurred while restoring backup.',
+      );
     } finally {
       cleanupRestore();
       _isRestoring = false;
       notifyListeners();
     }
-
-    return 'unknown-error';
   }
 
   /// Ensures that app is authorized to access user's google drive.
   ///
-  /// Returns `null` on success. If an authorization attempt is already in progress,
-  /// it returns `null` as well.
+  /// If an authorization attempt is already in progress, it returns without any error.
   ///
-  /// Following error codes can be returned in case of error:
-  /// - **process-interrupted**: When user cancels the authorization or something interupts it.
-  /// - **network-error**: When there is an internet/connectivity issue.
-  /// - **unknown-error**: When an unexpected error occurs.
-  Future<String?> ensureAuthorized() async {
-    if (isAuthorized || _isAuthorizationInProcess) {
-      return null;
-    }
+  /// [BackupProviderException] is thrown in case of error with follow error codes:
+  /// - **authorizationInterupted**: When user cancels the authorization or something interrupts it.
+  /// - **networkError**: When there is an internet/connectivity issue.
+  /// - **unknownError**: When an unexpected error occurs.
+  Future<void> ensureAuthorized() async {
+    if (isAuthorized || _isAuthorizationInProcess) return;
 
     _isAuthorizationInProcess = true;
     notifyListeners();
@@ -282,30 +337,46 @@ class BackupProvider with ChangeNotifier {
     try {
       final isAuthorized = await GoogleDriveService.ensureAuthorized();
 
-      if (isAuthorized) {
-        loadLastBackupCreatedDate();
-        return null;
+      if (!isAuthorized) {
+        throw BackupProviderException(
+          BackupErrorCode.authorizationInterrupted,
+          'Authorization was cancelled or interrupted.',
+        );
       }
 
-      return 'process-interrupted';
-    } on SocketException {
-      return 'network-error';
-    } on http.ClientException {
-      return 'network-error';
-    } on TlsException {
-      return 'network-error';
-    } on GoogleSignInException catch (e) {
-      final desc = e.description?.toLowerCase() ?? '';
-      if (desc.contains('network error')) {
-        return 'network-error';
-      }
-      return 'unknown-error';
+      await loadLastBackupCreatedDate();
+    } on BackupProviderException {
+      rethrow;
     } catch (e) {
+      if (e is SocketException ||
+          e is http.ClientException ||
+          e is TlsException ||
+          (e is GoogleSignInException &&
+              (e.description?.contains('network error') ?? false))) {
+        throw BackupProviderException(
+          BackupErrorCode.networkError,
+          'Authorization failed. Please check your internet connection',
+        );
+      }
       debugPrint('Failed to ensure authorization: $e');
-      return 'unknown error';
+      throw BackupProviderException(
+        BackupErrorCode.unknownError,
+        'An unexpected error occurred during authorization.',
+      );
     } finally {
       _isAuthorizationInProcess = false;
       notifyListeners();
     }
   }
+}
+
+class BackupProviderException implements Exception {
+  final BackupErrorCode code;
+  final String message;
+
+  const BackupProviderException(this.code, this.message);
+
+  @override
+  String toString() =>
+      "BackupProviderException: ${code.toString()}${message.isEmpty ? '' : ' - $message'}";
 }
