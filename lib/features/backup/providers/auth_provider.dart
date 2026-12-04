@@ -116,6 +116,7 @@ class AuthProvider with ChangeNotifier {
 
   void _onAuthenticationError(Object error) {
     _isLoading = false;
+    _debugLog('Error originated in authentication stream: ${error.toString()}');
     notifyListeners();
   }
 
@@ -165,7 +166,7 @@ class AuthProvider with ChangeNotifier {
   /// - `AuthErrorCode.configuration`: When there is some problem related to configuration.
   /// - `AuthErrorCode.unknown`: When an unknown error occurs.
   Future<void> signOut() async {
-    if (_user == null) return;
+    if (_isLoading || _user == null) return;
 
     _isLoading = true;
     notifyListeners();
@@ -195,5 +196,5 @@ class AuthProviderException implements Exception {
 
   @override
   String toString() =>
-      "AuthProviderExceptino: ${code.toString()}${message.isEmpty ? '' : ' - $message'}";
+      "AuthProviderException: ${code.toString()}${message.isEmpty ? '' : ' - $message'}";
 }

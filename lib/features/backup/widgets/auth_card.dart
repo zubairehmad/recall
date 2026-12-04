@@ -57,7 +57,7 @@ class AuthCard extends StatelessWidget {
                 child: user?.photoUrl != null
                     ? FadeInImage.assetNetwork(
                         placeholder: AppAssets.profileImg,
-                        image: auth.user!.photoUrl!,
+                        image: user!.photoUrl!,
                         width: 70,
                         height: 70,
                         fit: BoxFit.cover,
