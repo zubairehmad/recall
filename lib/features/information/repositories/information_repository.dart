@@ -174,10 +174,10 @@ class InformationRepository {
     );
 
     final hasMore = rows.length > query.pageSize;
-    if (hasMore) {
-      rows.removeLast();
-    }
     final infoList = rows.map((row) => _fromDbMap(row)).toList();
+    if (hasMore) {
+      infoList.removeLast();
+    }
 
     return InformationGetResult(
       infoList: infoList,
