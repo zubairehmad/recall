@@ -186,6 +186,23 @@ class InformationProvider with ChangeNotifier {
     return true;
   }
 
+  Future<void> _goToPage(int pageNo) async {
+    ++_reqId;
+    _pageNo = pageNo;
+    await _loadInfo(_filter.toQuery(page: pageNo), _reqId);
+    notifyListeners();
+  }
+
+  Future<void> goNextPage() async {
+    if (!canGoNextPage) return;
+    await _goToPage(_pageNo + 1);
+  }
+
+  Future<void> goPrevPage() async {
+    if (_pageNo == 1) return;
+    await _goToPage(_pageNo - 1);
+  }
+
   Future<void> updateFilter(InformationFilter filter) async {
     if (_filter == filter) return;
 
