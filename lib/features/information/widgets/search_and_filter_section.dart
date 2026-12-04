@@ -45,7 +45,8 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
                 Selector<InformationProvider, bool>(
                   selector: (_, p) =>
                       p.filter.claimStatuses.isNotEmpty ||
-                      p.filter.sortOrder != InformationSortOrder.oldestFirst ||
+                      p.filter.sortOrder !=
+                          InformationFilter.defaultSortOrder ||
                       p.filter.types.isNotEmpty,
                   builder: (ctx, shouldShow, _) {
                     if (!shouldShow) {
@@ -81,7 +82,7 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
         ),
         SliverToBoxAdapter(
           child: Selector<InformationProvider, bool>(
-            selector: (_, p) => p.informationList.isEmpty,
+            selector: (_, p) => p.informationList.isEmpty && !p.filter.isActive,
             builder: (_, isEmpty, _) => FilteringChips(
               selector: (_, p) => p.filter.types,
               allowSelectMultiple: false,

@@ -6,13 +6,11 @@ import '../repositories/information_repository.dart';
 import '../../statistics/providers/information_stats_provider.dart';
 import '../models/information.dart';
 
-enum InformationSortOrder {
-  newestFirst,
-  oldestFirst,
-}
+export '../repositories/information_repository.dart' show InformationSortOrder;
 
 class InformationFilter {
   static const _setEquality = SetEquality();
+  static const defaultSortOrder = InformationSortOrder.newestFirst;
 
   final String searchQuery;
   final Set<InformationType> types;
@@ -23,14 +21,14 @@ class InformationFilter {
     this.searchQuery = '',
     this.types = const {},
     this.claimStatuses = const {},
-    this.sortOrder = InformationSortOrder.oldestFirst,
+    this.sortOrder = defaultSortOrder,
   });
 
   bool get isActive =>
       searchQuery.isNotEmpty ||
       types.isNotEmpty ||
       claimStatuses.isNotEmpty ||
-      sortOrder != InformationSortOrder.oldestFirst;
+      sortOrder != defaultSortOrder;
 
   InformationFilter copyWith({
     String? searchQuery,
@@ -43,6 +41,17 @@ class InformationFilter {
       types: types ?? this.types,
       claimStatuses: claimStatuses ?? this.claimStatuses,
       sortOrder: sortOrder ?? this.sortOrder,
+    );
+  }
+
+  InformationQuery toQuery({required int page}) {
+    return InformationQuery(
+      searchQuery: searchQuery,
+      types: types,
+      claimStatuses: claimStatuses,
+      sortOrder: sortOrder,
+      page: page,
+      pageSize: InformationProvider.pageSize,
     );
   }
 
@@ -66,11 +75,15 @@ class InformationFilter {
 }
 
 class InformationProvider with ChangeNotifier {
-  late List<Information> _information;
-  List<Information>? _filteredInformation;
+  static const int pageSize = 20;
+
   final InformationStatsProvider _statsProvider;
   InformationFilter _filter = const InformationFilter();
+  List<Information> _information = [];
   bool _initialized = false;
+  bool _hasMore = false;
+  int _pageNo = 1;
+  int _reqId = 0;
 
   InformationProvider(this._statsProvider) {
     initialize();
@@ -97,14 +110,26 @@ class InformationProvider with ChangeNotifier {
   InformationFilter get filter => _filter;
   bool get isInitialized => _initialized;
   bool get isFilterActive => _filter.isActive;
+  int get pageNo => _pageNo;
+  bool get canGoNextPage => _hasMore;
 
-  List<Information> get filteredInformation {
-    if (!_initialized) return [];
-    return _filteredInformation ?? _information;
+  Future<void> _loadInfo(
+    InformationQuery query,
+    int reqId,
+  ) async {
+    final res = await InformationRepository.get(query);
+
+    if (reqId != _reqId) return;
+
+    _information = res.infoList;
+    _hasMore = res.hasMore;
   }
 
   Future<void> initialize() async {
-    _information = await InformationRepository.getAll();
+    await _loadInfo(
+      const InformationQuery(pageSize: pageSize),
+      _reqId,
+    );
     _statsProvider.initialize(_information);
     _initialized = true;
     notifyListeners();
@@ -118,9 +143,11 @@ class InformationProvider with ChangeNotifier {
   Future<bool> addInformation(Information info) async {
     if (_information.any((item) => item.id == info.id)) return false;
 
-    _information.add(info);
     _statsProvider.onInformationAdded(info);
     await InformationRepository.saveInformation(info);
+
+    ++_reqId;
+    await _loadInfo(_filter.toQuery(page: _pageNo), _reqId);
     notifyListeners();
 
     return true;
@@ -132,10 +159,11 @@ class InformationProvider with ChangeNotifier {
     );
     if (idx == -1) return false;
 
-    final oldInfo = _information[idx];
-    _information[idx] = updatedInfo;
-    _statsProvider.onInformationUpdated(oldInfo, updatedInfo);
+    _statsProvider.onInformationUpdated(_information[idx], updatedInfo);
     await InformationRepository.updateInformation(updatedInfo);
+
+    ++_reqId;
+    await _loadInfo(_filter.toQuery(page: _pageNo), _reqId);
     notifyListeners();
 
     return true;
@@ -145,63 +173,46 @@ class InformationProvider with ChangeNotifier {
     final idx = _information.indexWhere((info) => info.id == id);
     if (idx == -1) return false;
 
-    final info = _information.removeAt(idx);
-    _statsProvider.onInformationDeleted(info);
+    _statsProvider.onInformationDeleted(_information[idx]);
     await InformationRepository.deleteInformation(id);
+    if (_information.length == 1 && _pageNo > 1) {
+      --_pageNo;
+    }
+
+    ++_reqId;
+    await _loadInfo(_filter.toQuery(page: _pageNo), _reqId);
     notifyListeners();
 
     return true;
   }
 
-  void _updateFilteredInfo() {
-    _filteredInformation = _information.where((info) {
-      if (_filter.searchQuery.isNotEmpty) {
-        final query = _filter.searchQuery.toLowerCase();
-
-        if (!info.title.toLowerCase().contains(query)) {
-          return false;
-        }
-      }
-
-      if (_filter.types.isNotEmpty && !_filter.types.contains(info.type)) {
-        return false;
-      }
-
-      if (_filter.claimStatuses.isNotEmpty &&
-          (info.claimStatus != null &&
-              !_filter.claimStatuses.contains(info.claimStatus))) {
-        return false;
-      }
-
-      return true;
-    }).toList();
-
-    _filteredInformation = _filteredInformation!.sorted(
-      (a, b) => switch (_filter.sortOrder) {
-        InformationSortOrder.newestFirst => b.createdAt.compareTo(a.createdAt),
-        InformationSortOrder.oldestFirst => a.createdAt.compareTo(b.createdAt),
-      },
-    );
-  }
-
-  void updateFilter(InformationFilter filter) {
+  Future<void> updateFilter(InformationFilter filter) async {
     if (_filter == filter) return;
 
+    ++_reqId;
+    _pageNo = 1;
     _filter = filter;
-    _updateFilteredInfo();
+
+    await _loadInfo(_filter.toQuery(page: _pageNo), _reqId);
     notifyListeners();
   }
 
-  void updateSearchQuery(String query) {
+  Future<void> updateSearchQuery(String query) async {
     if (_filter.searchQuery == query) return;
-    _filter = _filter.copyWith(searchQuery: query);
-    _updateFilteredInfo();
-    notifyListeners();
+
+    final newFilter = _filter.copyWith(searchQuery: query);
+    await updateFilter(newFilter);
   }
 
-  void clearFilter() {
+  Future<void> clearFilter() async {
+    ++_reqId;
+    _pageNo = 1;
     _filter = const InformationFilter();
-    _filteredInformation = null;
+
+    await _loadInfo(
+      _filter.toQuery(page: _pageNo),
+      _reqId,
+    );
     notifyListeners();
   }
 }

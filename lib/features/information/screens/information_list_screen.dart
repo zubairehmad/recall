@@ -13,7 +13,7 @@ class InformationListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final infoProvider = context.watch<InformationProvider>();
-    final infoList = infoProvider.filteredInformation;
+    final infoList = infoProvider.informationList;
 
     const padding = EdgeInsets.symmetric(
       horizontal: 12,
@@ -47,15 +47,17 @@ class InformationListScreen extends StatelessWidget {
               disable: infoList.isEmpty && !infoProvider.isFilterActive,
             ),
           ),
-          infoList.isEmpty
+          !infoProvider.isInitialized
+              ? const SliverFillRemaining(
+                  child: Center(
+                    child: CircularProgressIndicator(strokeWidth: 1.5),
+                  ),
+                )
+              : infoList.isEmpty
               ? SliverFillRemaining(
                   child: Padding(
                     padding: padding,
-                    child: !infoProvider.isInitialized
-                        ? const Center(
-                            child: CircularProgressIndicator(),
-                          )
-                        : infoProvider.isFilterActive
+                    child: infoProvider.isFilterActive
                         ? const Center(
                             child: Text('No matching results found.'),
                           )

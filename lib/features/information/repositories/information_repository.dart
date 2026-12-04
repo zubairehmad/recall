@@ -4,6 +4,8 @@ import '../services/database_service.dart';
 enum InformationSortOrder { newestFirst, oldestFirst }
 
 class InformationQuery {
+  static const _unset = Object();
+
   final String? searchQuery;
   final Set<InformationType>? types;
   final Set<ClaimStatus>? claimStatuses;
@@ -19,6 +21,28 @@ class InformationQuery {
     this.pageSize = 20,
     this.sortOrder = InformationSortOrder.newestFirst,
   });
+
+  InformationQuery copyWith({
+    Object? searchQuery = _unset,
+    Object? types = _unset,
+    Object? claimStatuses = _unset,
+    InformationSortOrder? sortOrder,
+    int? page,
+    int? pageSize,
+  }) {
+    return InformationQuery(
+      searchQuery: searchQuery == _unset
+          ? this.searchQuery
+          : searchQuery as String?,
+      types: types == _unset ? this.types : types as Set<InformationType>?,
+      claimStatuses: claimStatuses == _unset
+          ? this.claimStatuses
+          : claimStatuses as Set<ClaimStatus>?,
+      sortOrder: sortOrder ?? this.sortOrder,
+      page: page ?? this.page,
+      pageSize: pageSize ?? this.pageSize,
+    );
+  }
 }
 
 class InformationGetResult {
