@@ -5,6 +5,7 @@ class CustomSearchBar extends StatefulWidget {
   final bool disable;
   final List<Widget>? trailing;
   final String text;
+  final double? elevation;
   final void Function(String)? onChanged;
 
   const CustomSearchBar({
@@ -12,6 +13,7 @@ class CustomSearchBar extends StatefulWidget {
     required this.hintText,
     this.text = '',
     this.disable = false,
+    this.elevation,
     this.trailing,
     this.onChanged,
   });
@@ -100,6 +102,7 @@ class _CustomSearchBarState extends State<CustomSearchBar> {
       trailing: _trailing,
       hintText: widget.hintText,
       onChanged: widget.onChanged,
+      elevation: WidgetStatePropertyAll(widget.elevation),
       hintStyle: WidgetStateProperty.all(
         TextStyle(color: color),
       ),

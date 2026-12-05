@@ -37,6 +37,7 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
           child: Selector<InformationProvider, String>(
             selector: (_, p) => p.filter.searchQuery,
             builder: (_, query, _) => CustomSearchBar(
+              elevation: 2,
               text: query,
               hintText: 'Search your collection...',
               disable: widget.disable,
