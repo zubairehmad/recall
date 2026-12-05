@@ -40,8 +40,8 @@ class AuthCard extends StatelessWidget {
     final auth = context.watch<AuthProvider>();
     final user = auth.user;
     final isLoading = auth.isLoading;
-    final isUploadingBackup = context.select<BackupProvider, bool>(
-      (b) => b.isUploadingBackup,
+    final shouldDisableSignout = context.select<BackupProvider, bool>(
+      (b) => b.isUploadingBackup || b.isRestoringBackup,
     );
 
     return Card(
@@ -96,7 +96,7 @@ class AuthCard extends StatelessWidget {
                     )
                   else if (auth.isLoggedIn)
                     OutlinedButton.icon(
-                      onPressed: isUploadingBackup
+                      onPressed: shouldDisableSignout
                           ? null
                           : () => _handleSignOut(context, auth),
                       icon: const Icon(Icons.logout),
