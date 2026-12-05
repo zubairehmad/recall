@@ -113,7 +113,9 @@ class BackupCard extends StatelessWidget {
                           label: const Text('Uploading...'),
                         )
                       : FilledButton.icon(
-                          onPressed: () => _handleCreateBackup(context, backup),
+                          onPressed: !backup.isRestoringBackup
+                              ? () => _handleCreateBackup(context, backup)
+                              : null,
                           icon: const Icon(Icons.cloud_upload_outlined),
                           label: const Text('Create backup'),
                         ),
@@ -142,7 +144,8 @@ class BackupCard extends StatelessWidget {
                           label: const Text('Restoring...'),
                         )
                       : OutlinedButton.icon(
-                          onPressed: backup.backupExists
+                          onPressed:
+                              backup.backupExists && !backup.isUploadingBackup
                               ? () => _handleRestoreBackup(context, backup)
                               : null,
                           icon: const Icon(Icons.cloud_download_outlined),

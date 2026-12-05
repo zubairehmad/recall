@@ -71,7 +71,7 @@ class _InformationDetailScreenState extends State<InformationDetailScreen> {
             valueListenable: _isLoading,
             builder: (context, isLoading, _) {
               return CustomSliverAppBar(
-                title: 'Information Details',
+                title: 'View Details',
                 actions: [
                   IconButton(
                     onPressed: information == null || isLoading

@@ -45,52 +45,60 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       (p) => p.selectedTab.index,
     );
 
-    return Scaffold(
-      body: PageView(
-        controller: _controller,
-        onPageChanged: _onDestinationSelected,
-        children: _screens,
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: selectedIdx,
-        onDestinationSelected: _onDestinationSelected,
-        labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
-        overlayColor: WidgetStateColor.transparent,
-        indicatorColor: Colors.transparent,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(
-              Icons.home_outlined,
-              size: 30,
+    return PopScope(
+      canPop: selectedIdx == MainTab.home.index,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          context.read<MainNavigationProvider>().navigateTo(MainTab.home);
+        }
+      },
+      child: Scaffold(
+        body: PageView(
+          controller: _controller,
+          onPageChanged: _onDestinationSelected,
+          children: _screens,
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: selectedIdx,
+          onDestinationSelected: _onDestinationSelected,
+          labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
+          overlayColor: WidgetStateColor.transparent,
+          indicatorColor: Colors.transparent,
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(
+                Icons.home_outlined,
+                size: 30,
+              ),
+              label: 'Home',
             ),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.library_books_outlined),
-            selectedIcon: Icon(
-              Icons.library_books_outlined,
-              size: 30,
+            NavigationDestination(
+              icon: Icon(Icons.library_books_outlined),
+              selectedIcon: Icon(
+                Icons.library_books_outlined,
+                size: 30,
+              ),
+              label: 'Library',
             ),
-            label: 'Library',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.leaderboard_outlined),
-            selectedIcon: Icon(
-              Icons.leaderboard_outlined,
-              size: 30,
+            NavigationDestination(
+              icon: Icon(Icons.leaderboard_outlined),
+              selectedIcon: Icon(
+                Icons.leaderboard_outlined,
+                size: 30,
+              ),
+              label: 'Statistics',
             ),
-            label: 'Statistics',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.backup_outlined),
-            selectedIcon: Icon(
-              Icons.backup_outlined,
-              size: 30,
+            NavigationDestination(
+              icon: Icon(Icons.backup_outlined),
+              selectedIcon: Icon(
+                Icons.backup_outlined,
+                size: 30,
+              ),
+              label: 'Backup',
             ),
-            label: 'Backup',
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

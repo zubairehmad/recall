@@ -37,6 +37,7 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
           child: Selector<InformationProvider, String>(
             selector: (_, p) => p.filter.searchQuery,
             builder: (_, query, _) => CustomSearchBar(
+              elevation: 2,
               text: query,
               hintText: 'Search your collection...',
               disable: widget.disable,
@@ -118,16 +119,14 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
         ),
       ),
       constraints: const BoxConstraints(maxWidth: 600),
-      builder: (ctx) {
-        return const Padding(
-          padding: EdgeInsets.only(
-            left: 16,
-            right: 16,
-            bottom: 24,
-          ),
-          child: FilterOptionSheetWidget(),
-        );
-      },
+      builder: (ctx) => const Padding(
+        padding: EdgeInsets.only(
+          left: 16,
+          right: 16,
+          bottom: 24,
+        ),
+        child: FilterOptionSheetWidget(),
+      ),
     );
   }
 }

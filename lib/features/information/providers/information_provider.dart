@@ -75,8 +75,8 @@ class InformationFilter {
 }
 
 class InformationProvider with ChangeNotifier {
-  static const int pageSize = 20;
-  static const int maxRecentListLen = 5;
+  static const int pageSize = 10;
+  static const int maxRecentListLen = 3;
 
   final InformationStatsProvider _statsProvider;
   InformationFilter _filter = const InformationFilter();

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/information.dart';
 import '../screens/information_detail_screen.dart';
+import '../../../core/utils/date_formatter.dart';
 
 class InformationListItem extends StatelessWidget {
   final Information information;
@@ -71,7 +72,7 @@ class InformationListItem extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${information.type.displayName} • ${asString(information.createdAt)}',
+                    '${information.type.displayName} • ${DateFormatter.formatAsDuration(information.createdAt)}',
                     style: TextStyle(
                       fontSize: 13,
                       color: Theme.of(
@@ -87,33 +88,5 @@ class InformationListItem extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String asString(DateTime time) {
-    final now = DateTime.now();
-    final duration = now.difference(time);
-
-    if (duration.inSeconds < 60) {
-      return 'A moment ago';
-    } else if (duration.inMinutes < 60) {
-      return '${duration.inMinutes} min${duration.inMinutes == 1 ? '' : 's'} ago';
-    } else if (duration.inHours < 24) {
-      return '${duration.inHours} hour${duration.inHours == 1 ? '' : 's'} ago';
-    } else if (duration.inHours < 48) {
-      return 'Yesterday';
-    } else if (duration.inDays < 7) {
-      return '${duration.inDays} days ago';
-    } else if (duration.inDays < 30) {
-      final weeks = duration.inDays ~/ 7;
-      return '$weeks week${weeks == 1 ? '' : 's'} ago';
-    }
-
-    final months = (now.year - time.year) * 12 + now.month - time.month;
-    if (months < 12) {
-      return '$months month${months == 1 ? '' : 's'} ago';
-    }
-
-    final years = months ~/ 12;
-    return '$years year${years == 1 ? '' : 's'} ago';
   }
 }
