@@ -197,10 +197,30 @@ class InformationRepository {
       infoList.removeLast();
     }
 
-    return InformationGetResult(
-      infoList: infoList,
-      hasMore: hasMore,
+    return InformationGetResult(infoList: infoList, hasMore: hasMore);
+  }
+
+  static Future<InformationGetResult> getRecentlyAdded({int limit = 5}) async {
+    final db = DatabaseService.db;
+    final colCreatedAt = DatabaseService.colNames.createdAt;
+    final now = DateTime.now();
+    final threshold = now.millisecondsSinceEpoch - 86400000; // 24 hours before
+
+    final rows = await db.query(
+      DatabaseService.tableName,
+      where: '$colCreatedAt >= ?',
+      whereArgs: [threshold],
+      orderBy: '$colCreatedAt DESC, ${DatabaseService.colNames.id} DESC',
+      limit: limit + 1,
     );
+
+    final infoList = rows.map((row) => _fromDbMap(row)).toList();
+    final hasMore = infoList.length > limit;
+    if (hasMore) {
+      infoList.removeLast();
+    }
+
+    return InformationGetResult(hasMore: hasMore, infoList: infoList);
   }
 
   static Future<void> deleteInformation(String id) async {
