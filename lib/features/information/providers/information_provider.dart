@@ -76,36 +76,24 @@ class InformationFilter {
 
 class InformationProvider with ChangeNotifier {
   static const int pageSize = 20;
+  static const int maxRecentListLen = 5;
 
   final InformationStatsProvider _statsProvider;
   InformationFilter _filter = const InformationFilter();
   List<Information> _information = [];
+  List<Information> _recentlyAdded = [];
   bool _initialized = false;
   bool _hasMore = false;
   int _pageNo = 1;
   int _reqId = 0;
+  int _reqIdRecency = 0;
 
   InformationProvider(this._statsProvider) {
     initialize();
   }
 
-  List<Information> get informationList =>
-      !_initialized ? [] : List.unmodifiable(_information);
-  List<Information> get recentlyAddedList {
-    if (!_initialized) return [];
-
-    final now = DateTime.now();
-
-    final copyList = _information.toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-
-    return copyList
-        .where(
-          (info) => now.difference(info.createdAt) <= const Duration(hours: 24),
-        )
-        .take(5)
-        .toList();
-  }
+  List<Information> get informationList => List.unmodifiable(_information);
+  List<Information> get recentlyAddedList => List.unmodifiable(_recentlyAdded);
 
   InformationFilter get filter => _filter;
   bool get isInitialized => _initialized;
@@ -125,16 +113,28 @@ class InformationProvider with ChangeNotifier {
     _hasMore = res.hasMore;
   }
 
+  Future<void> _refreshRecencyList(int reqId) async {
+    final res = await InformationRepository.getRecentlyAdded(
+      limit: maxRecentListLen,
+    );
+
+    if (_reqIdRecency != reqId) return;
+
+    _recentlyAdded = res.infoList;
+  }
+
   Future<void> initialize({bool preserveFilters = false}) async {
     if (!preserveFilters) {
       _filter = const InformationFilter();
     }
 
     ++_reqId;
+    ++_reqIdRecency;
     _pageNo = 1;
 
-    final (_, statsRes) = await (
+    final (_, _, statsRes) = await (
       _loadInfo(_filter.toQuery(page: _pageNo), _reqId),
+      _refreshRecencyList(_reqIdRecency),
       InformationRepository.getInformationStats(),
     ).wait;
 
@@ -153,6 +153,12 @@ class InformationProvider with ChangeNotifier {
 
     _statsProvider.onInformationAdded(info);
     await InformationRepository.saveInformation(info);
+
+    ++_reqIdRecency;
+    _recentlyAdded.insert(0, info);
+    if (_recentlyAdded.length > maxRecentListLen) {
+      _recentlyAdded.removeLast();
+    }
 
     ++_reqId;
     await _loadInfo(_filter.toQuery(page: _pageNo), _reqId);
@@ -188,7 +194,13 @@ class InformationProvider with ChangeNotifier {
     }
 
     ++_reqId;
-    await _loadInfo(_filter.toQuery(page: _pageNo), _reqId);
+    ++_reqIdRecency;
+
+    await Future.wait([
+      _loadInfo(_filter.toQuery(page: _pageNo), _reqId),
+      _refreshRecencyList(_reqIdRecency),
+    ]);
+
     notifyListeners();
 
     return true;
