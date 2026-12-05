@@ -1,4 +1,4 @@
-package com.example.recall
+package com.zubair.recall
 
 import io.flutter.embedding.android.FlutterActivity
 
