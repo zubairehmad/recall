@@ -286,7 +286,7 @@ class BackupProvider with ChangeNotifier {
       }
 
       // re-initialize with new database
-      await infoProvider.initialize();
+      await infoProvider.initialize(preserveFilters: true);
 
       final now = DateTime.now();
       await SharedPrefService.setLastBackupRestored(

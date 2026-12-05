@@ -55,6 +55,30 @@ class InformationGetResult {
   });
 }
 
+class InformationStatsResult {
+  final int facts;
+  final int tips;
+  final int notes;
+  final int claims;
+
+  // Stats for claim statuses
+  final int unreviewed;
+  final int verified;
+  final int disputed;
+  final int incorrect;
+
+  const InformationStatsResult({
+    required this.facts,
+    required this.tips,
+    required this.claims,
+    required this.notes,
+    required this.unreviewed,
+    required this.verified,
+    required this.disputed,
+    required this.incorrect,
+  });
+}
+
 class InformationRepository {
   InformationRepository._();
 
@@ -105,12 +129,6 @@ class InformationRepository {
       where: '$colId = ?',
       whereArgs: [updatedInfo.id],
     );
-  }
-
-  static Future<List<Information>> getAll() async {
-    final db = DatabaseService.db;
-    final rows = await db.query(DatabaseService.tableName);
-    return rows.map((row) => _fromDbMap(row)).toList();
   }
 
   static Future<InformationGetResult> get(InformationQuery query) async {
@@ -193,6 +211,46 @@ class InformationRepository {
       DatabaseService.tableName,
       where: '$colId = ?',
       whereArgs: [id],
+    );
+  }
+
+  static Future<InformationStatsResult> getInformationStats() async {
+    final db = DatabaseService.db;
+    final colNames = DatabaseService.colNames;
+
+    final typeCntsQuery = List.generate(
+      InformationType.values.length,
+      (i) =>
+          "COUNT(CASE WHEN ${colNames.type} = $i THEN 1 END) AS ${InformationType.values[i].name}",
+    ).join(', ');
+
+    final claimCntsQuery = ClaimStatus.values
+        .map(
+          (status) =>
+              "COUNT(CASE WHEN ${colNames.claimStatus} = '${status.name}' THEN 1 END) AS ${status.name}",
+        )
+        .join(', ');
+
+    final row = await db.rawQuery(
+      '''
+      SELECT
+        $typeCntsQuery,
+        $claimCntsQuery
+      FROM ${DatabaseService.tableName}
+      ''',
+    );
+
+    final counts = row.first;
+
+    return InformationStatsResult(
+      facts: counts[InformationType.fact.name] as int,
+      tips: counts[InformationType.tip.name] as int,
+      claims: counts[InformationType.claim.name] as int,
+      notes: counts[InformationType.note.name] as int,
+      unreviewed: counts[ClaimStatus.unreviewed.name] as int,
+      verified: counts[ClaimStatus.verified.name] as int,
+      disputed: counts[ClaimStatus.disputed.name] as int,
+      incorrect: counts[ClaimStatus.incorrect.name] as int,
     );
   }
 }

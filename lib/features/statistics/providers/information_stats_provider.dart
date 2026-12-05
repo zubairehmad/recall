@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../information/models/information.dart';
+import '../../information/repositories/information_repository.dart';
 
 class InformationCounts {
   int facts;
@@ -133,20 +134,19 @@ class InformationStatsProvider with ChangeNotifier {
     }
   }
 
-  void initialize(List<Information> information) {
+  void initialize(InformationStatsResult result) {
     _counts.reset();
     _claimCnts.reset();
 
-    for (final info in information) {
-      _setCnt(info.type, _getCnt(info.type) + 1);
+    _counts.claims = result.claims;
+    _counts.facts = result.facts;
+    _counts.notes = result.notes;
+    _counts.tips = result.tips;
 
-      if (info.isClaim) {
-        _setClaimCnt(
-          info.claimStatus!,
-          _getClaimCnt(info.claimStatus!) + 1,
-        );
-      }
-    }
+    _claimCnts.unreviewed = result.unreviewed;
+    _claimCnts.disputed = result.disputed;
+    _claimCnts.incorrect = result.incorrect;
+    _claimCnts.verified = result.verified;
     notifyListeners();
   }
 

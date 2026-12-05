@@ -125,12 +125,20 @@ class InformationProvider with ChangeNotifier {
     _hasMore = res.hasMore;
   }
 
-  Future<void> initialize() async {
-    await _loadInfo(
-      const InformationQuery(pageSize: pageSize),
-      _reqId,
-    );
-    _statsProvider.initialize(_information);
+  Future<void> initialize({bool preserveFilters = false}) async {
+    if (!preserveFilters) {
+      _filter = const InformationFilter();
+    }
+
+    ++_reqId;
+    _pageNo = 1;
+
+    final (_, statsRes) = await (
+      _loadInfo(_filter.toQuery(page: _pageNo), _reqId),
+      InformationRepository.getInformationStats(),
+    ).wait;
+
+    _statsProvider.initialize(statsRes);
     _initialized = true;
     notifyListeners();
   }
