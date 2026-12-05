@@ -119,16 +119,14 @@ class _SearchAndFilterSectionState extends State<SearchAndFilterSection> {
         ),
       ),
       constraints: const BoxConstraints(maxWidth: 600),
-      builder: (ctx) {
-        return const Padding(
-          padding: EdgeInsets.only(
-            left: 16,
-            right: 16,
-            bottom: 24,
-          ),
-          child: FilterOptionSheetWidget(),
-        );
-      },
+      builder: (ctx) => const Padding(
+        padding: EdgeInsets.only(
+          left: 16,
+          right: 16,
+          bottom: 24,
+        ),
+        child: FilterOptionSheetWidget(),
+      ),
     );
   }
 }

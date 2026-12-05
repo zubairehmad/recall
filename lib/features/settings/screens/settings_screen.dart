@@ -35,7 +35,7 @@ class SettingsScreen extends StatelessWidget {
                           'App Theme',
                           style: textTheme.titleMedium,
                         ),
-                        const SizedBox(height: 4), 
+                        const SizedBox(height: 4),
                         Text(
                           _getSubtext(themeMode),
                           style: textTheme.bodySmall,
@@ -43,7 +43,7 @@ class SettingsScreen extends StatelessWidget {
                       ],
                     ),
                     DropdownMenu(
-                      dropdownMenuEntries: [
+                      dropdownMenuEntries: const [
                         DropdownMenuEntry(
                           value: ThemeMode.system,
                           label: 'Default',
