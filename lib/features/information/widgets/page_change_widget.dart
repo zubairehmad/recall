@@ -39,6 +39,10 @@ class _PageChangeWidgetState extends State<PageChangeWidget> {
     final pageNo = res.$1;
     final canGoNext = res.$2;
 
+    if (pageNo == 1 && !canGoNext) {
+      return const SizedBox.shrink();
+    }
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
