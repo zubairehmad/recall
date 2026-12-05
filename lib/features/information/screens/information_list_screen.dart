@@ -5,6 +5,7 @@ import 'information_form_screen.dart';
 import '../providers/information_provider.dart';
 import '../widgets/search_and_filter_section.dart';
 import '../widgets/information_list_item.dart';
+import '../widgets/page_change_widget.dart';
 import '../../../core/widgets/custom_sliver_app_bar.dart';
 
 class InformationListScreen extends StatelessWidget {
@@ -13,7 +14,7 @@ class InformationListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final infoProvider = context.watch<InformationProvider>();
-    final infoList = infoProvider.filteredInformation;
+    final infoList = infoProvider.informationList;
 
     const padding = EdgeInsets.symmetric(
       horizontal: 12,
@@ -47,15 +48,17 @@ class InformationListScreen extends StatelessWidget {
               disable: infoList.isEmpty && !infoProvider.isFilterActive,
             ),
           ),
-          infoList.isEmpty
+          !infoProvider.isInitialized
+              ? const SliverFillRemaining(
+                  child: Center(
+                    child: CircularProgressIndicator(strokeWidth: 1.5),
+                  ),
+                )
+              : infoList.isEmpty
               ? SliverFillRemaining(
                   child: Padding(
                     padding: padding,
-                    child: !infoProvider.isInitialized
-                        ? const Center(
-                            child: CircularProgressIndicator(),
-                          )
-                        : infoProvider.isFilterActive
+                    child: infoProvider.isFilterActive
                         ? const Center(
                             child: Text('No matching results found.'),
                           )
@@ -96,23 +99,33 @@ class InformationListScreen extends StatelessWidget {
                 )
               : SliverPadding(
                   padding: padding,
-                  sliver: SliverList.separated(
-                    itemBuilder: (_, i) => InformationListItem(
-                      information: infoList[i],
-                    ),
-                    separatorBuilder: (_, _) => Padding(
-                      padding: const EdgeInsetsGeometry.symmetric(
-                        horizontal: 18,
-                        vertical: 2,
+                  sliver: SliverMainAxisGroup(
+                    slivers: [
+                      SliverList.separated(
+                        itemBuilder: (_, i) => InformationListItem(
+                          information: infoList[i],
+                        ),
+                        separatorBuilder: (_, _) => Padding(
+                          padding: const EdgeInsetsGeometry.symmetric(
+                            horizontal: 18,
+                            vertical: 2,
+                          ),
+                          child: Divider(
+                            radius: const BorderRadius.all(Radius.circular(28)),
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurface.withAlpha(100),
+                          ),
+                        ),
+                        itemCount: infoList.length,
                       ),
-                      child: Divider(
-                        radius: const BorderRadius.all(Radius.circular(28)),
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.onSurface.withAlpha(100),
+                      const SliverToBoxAdapter(
+                        child: SizedBox(height: 12),
                       ),
-                    ),
-                    itemCount: infoList.length,
+                      const SliverToBoxAdapter(
+                        child: PageChangeWidget(),
+                      ),
+                    ],
                   ),
                 ),
         ],
