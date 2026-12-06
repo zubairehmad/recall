@@ -112,7 +112,7 @@ Idk if it counts but the app icon is AI generated.
     # It runs in debug mode by defualt
     flutter run
     ```
-    > Since this is an android app, you'll have to select an android device to compile the code for.
+    > Since this is an android app, you'll have to select an android device (e.g. emulator or your physical android phone by connecting via usb)
 
 
 6. You can build a release apk:
@@ -125,6 +125,8 @@ Idk if it counts but the app icon is AI generated.
 > This command creates a release-mode APK, but it isn't properly configured for production distribution. Unless you've configured release signing, Flutter uses the debug keystore to sign the APK.
 > 
 > If you plan to publish Recall on the Google Play Store or distribute a properly signed production build, follow Flutter's official guide for [Building and releasing an Android app](https://docs.flutter.dev/deployment/android).
+
+**NOTE:** The app's UI is designed with keeping standard Android screen sizes in mind. It might not look good on devices with larger screens like tablets.
 
 ### Creating a Google Cloud project for Recall
 
