@@ -38,7 +38,7 @@ Recall is personal knowledge tracking Android app built with Flutter. It helps y
 
 ### Whats so cool about it (features)
 
-- Minimalist monochromatic UI with light and dark theme modes.
+- Minimalist, predominantly monochromatic UI with light and dark theme modes.
 
 - The app features 4 main types of information that can be stored and tracked:
 
