@@ -10,6 +10,26 @@
 
 Recall is personal knowledge tracking Android app built with Flutter. It helps you to track claims, facts, tips, and personal notes and recall them on the fly. And it also lets you backup your stored information to Google Drive so you don't accidentally lose it.
 
+### How it looks
+
+**Dark mode:**
+
+<p align="center">
+  <img width="24%" alt="Home screen - Dark" src="https://github.com/user-attachments/assets/1a657095-0dc1-4b6f-a9bd-94fff06e3e03" />
+  <img width="24%" alt="Library screen - Dark" src="https://github.com/user-attachments/assets/1d95b44d-c584-48af-8611-9f3683aa4592" />
+  <img width="24%" alt="Statistics screen - Dark" src="https://github.com/user-attachments/assets/ac4e956f-b755-417c-9157-cece1d5b956e" />
+  <img width="24%" alt="Backup screen - Dark" src="https://github.com/user-attachments/assets/741800d6-6f33-43bb-b73c-e4db7b9f917a" />
+</p>
+
+**Light mode:**
+
+<p align="center">
+  <img width="24%" alt="Home screen - Light" src="https://github.com/user-attachments/assets/7aebc09d-4160-4ac7-a681-78aa82a9cb99" />
+  <img width="24%" alt="Library screen - Light" src="https://github.com/user-attachments/assets/45575fd2-e1ba-4a4c-9d6c-24c5071935fa" />
+  <img width="24%" alt="Statistics screen - Light" src="https://github.com/user-attachments/assets/d3bba9c2-8121-4166-8ec2-e8002eb4d55c" />
+  <img width="24%" alt="Backup screen - Light" <img width="1080" height="2170" alt="IMG_20261206_164006" src="https://github.com/user-attachments/assets/6d151d04-1aa3-4d5a-b43c-cbd424637d3e" />
+</p>
+
 ### Why its not "yet another notes app"
 
 **I say so.**
