@@ -8,7 +8,7 @@
 
 ### What is it
 
-Recall is an offline-first, personal knowledge tracking Android app built with Flutter. It helps you to track claims, facts and personal tips + notes and recall them on the fly without requiring an internet connection.
+Recall is personal knowledge tracking Android app built with Flutter. It helps you to track claims, facts, tips, and personal notes and recall them on the fly. And it also lets you backup your stored information to Google Drive so you don't accidentally lose it.
 
 ### Why its not "yet another notes app"
 
