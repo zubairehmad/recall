@@ -27,7 +27,7 @@ Recall is personal knowledge tracking Android app built with Flutter. It helps y
   <img width="24%" alt="Home screen - Light" src="https://github.com/user-attachments/assets/7aebc09d-4160-4ac7-a681-78aa82a9cb99" />
   <img width="24%" alt="Library screen - Light" src="https://github.com/user-attachments/assets/45575fd2-e1ba-4a4c-9d6c-24c5071935fa" />
   <img width="24%" alt="Statistics screen - Light" src="https://github.com/user-attachments/assets/d3bba9c2-8121-4166-8ec2-e8002eb4d55c" />
-  <img width="24%" alt="Backup screen - Light" <img width="1080" height="2170" alt="IMG_20261206_164006" src="https://github.com/user-attachments/assets/6d151d04-1aa3-4d5a-b43c-cbd424637d3e" />
+  <img width="24%" alt="Backup screen - Light" src="https://github.com/user-attachments/assets/b23210ac-d7e2-4082-abb7-2d16754a69e0" />
 </p>
 
 ### Why its not "yet another notes app"
