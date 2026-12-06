@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../information/models/information.dart';
 import '../../information/widgets/information_list_item.dart';
 import '../../information/providers/information_provider.dart';
 import '../../navigation/providers/main_navigation_provider.dart';
@@ -10,10 +11,12 @@ class RecentlyAddedSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final infoProvider = context.watch<InformationProvider>();
+    final recentlyAdded = context
+        .select<InformationProvider, List<Information>>(
+          (p) => p.recentlyAddedList,
+        );
     final navProvider = context.read<MainNavigationProvider>();
-
-    final recentlyAdded = infoProvider.recentlyAddedList;
+    final infoProvider = context.read<InformationProvider>();
 
     if (recentlyAdded.isEmpty) {
       return const SliverToBoxAdapter(

@@ -176,6 +176,14 @@ class InformationProvider with ChangeNotifier {
     _statsProvider.onInformationUpdated(_information[idx], updatedInfo);
     await InformationRepository.updateInformation(updatedInfo);
 
+    final rIdx = _recentlyAdded.indexWhere(
+      (info) => info.id == updatedInfo.id,
+    );
+
+    if (rIdx != -1) {
+      _recentlyAdded[rIdx] = updatedInfo;
+    }
+
     ++_reqId;
     await _loadInfo(_filter.toQuery(page: _pageNo), _reqId);
     notifyListeners();
