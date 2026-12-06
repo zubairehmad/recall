@@ -181,12 +181,7 @@ class InformationProvider with ChangeNotifier {
     );
 
     if (rIdx != -1) {
-      // So that the selector correctly selects updated list
-      _recentlyAdded = [
-        ..._recentlyAdded.sublist(0, rIdx),
-        updatedInfo,
-        ..._recentlyAdded.sublist(rIdx + 1),
-      ];
+      _recentlyAdded[rIdx] = updatedInfo;
     }
 
     ++_reqId;
