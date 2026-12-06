@@ -56,6 +56,35 @@ Similarly when you learn about a new thing but not quite sure of specific detail
 
 That's also why the app's name is "**Recall**". 
 
+## AI Disclosure
+
+Just like any sane person nowadays, I used ChatGPT's assistance throughout the development of this app. Not to confuse it with **vibe coding**. 
+
+### The vibe-coded parts:
+
+The only part which you could call *'vibe-coded'*  is the `core/theme/app_theme.dart`.
+
+The main idea of a monochromatic theme for both dark and light modes was still mine. I asked ChatGPT to generate one, and did very little modifications of my own.
+
+Idk if it counts but the app icon is AI generated.
+
+### How AI was used in development:
+
+- Helping me identify possible errors in my implementations, and debug any bugs.
+
+- Helping me with designing UI. It'd give me illustrations and I'd take it as a starting point and polish UI further.
+
+- Helping me with using the 3rd party packages (`sqflite`, `google_sign_in`, `Google Drive API` etc.)
+
+- Helping me with folder structure. (Well I already knew about this structure but its my second time using it, and first time using it for a project built from scratch).
+
+- Giving me suggestions for the app, and suggest possible features.
+
+- Similarly, AI-generated example snippets (some in UI, and some in `GoogleDriveService`) were used with necessary modifications.
+
+- Last but not least, helping me write this README. But I assure you, it was mostly grammatical corrections and refining my terrible sentence structures (especially those last Google Cloud Project configuration steps). Other than that, it's all me. Pinky promise : )
+
+**NOTE** : The comments that are added, they are added all by me, most even not refined by AI. I add comments usually for parts that I think I'll forget about later.
 
 ## Build it yourself
 
